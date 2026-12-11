@@ -34,7 +34,7 @@ class OpenedCard extends StatelessWidget {
                   backgroundColor: Brand.paper,
                   automaticallyImplyLeading: false,
                   actions: [IconButton.filled(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), style: IconButton.styleFrom(backgroundColor: Brand.paper, foregroundColor: Brand.ink))],
-                  flexibleSpace: FlexibleSpaceBar(background: c['image_url'] != null ? Image.network(c['image_url'], fit: BoxFit.cover) : ShapeCover(c['scope'])),
+                  flexibleSpace: FlexibleSpaceBar(background: c['image_url'] != null ? Image.network(c['image_url'], fit: BoxFit.cover, webHtmlElementStrategy: WebHtmlElementStrategy.fallback, errorBuilder: (_, __, ___) => ShapeCover(c['scope'])) : ShapeCover(c['scope'])),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),

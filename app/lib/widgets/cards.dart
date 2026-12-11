@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -71,7 +70,10 @@ class CardFace extends StatelessWidget {
 
   Widget _photo() => Stack(fit: StackFit.expand, children: [
         card.imageUrl != null
-            ? CachedNetworkImage(imageUrl: card.imageUrl!, fit: BoxFit.cover)
+            ? Image.network(card.imageUrl!, fit: BoxFit.cover,
+                // outlets' image servers don't allow cross-site reads, so on web show them as plain <img>
+                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                errorBuilder: (_, __, ___) => ShapeCover(card.scope))
             : ShapeCover(card.scope),
         const DecoratedBox(
             decoration: BoxDecoration(
