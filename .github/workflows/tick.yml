@@ -1,10 +1,10 @@
 name: Tick
 # One full cycle: gather reports, write + check cards, score heat, publish the feed to R2.
-# Runs every 30 minutes, and by hand from the Actions tab.
+# Runs every hour (about 3-4 min each, inside the free minutes), and by hand from the Actions tab.
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7 * * * *'   # hourly; private repos get 2,000 free Actions minutes a month
 permissions:
   contents: read
 concurrency:
