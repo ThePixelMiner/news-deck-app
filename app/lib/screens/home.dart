@@ -41,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
               final (rings, cards) = snap.data!;
               return Column(children: [
                 _bar(),
-                SizedBox(height: 96, child: _rings(rings)),
+                SizedBox(height: 96, child: _rings(rings, cards)),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
@@ -85,7 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       );
 
-  Widget _rings(List<Ring> rings) => ListView.separated(
+  Widget _rings(List<Ring> rings, List<DeckCard> cards) => ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         itemCount: rings.length,
@@ -98,7 +98,16 @@ class _HomeScreenState extends State<HomeScreen> {
               setState(() => seen.add(r.id));
               Navigator.of(context).push(PageRouteBuilder(
                 opaque: false,
-                pageBuilder: (_, __, ___) => RingViewer(rings: rings, start: i, district: district, onOpenStory: (_) {}),
+                pageBuilder: (_, __, ___) => RingViewer(
+                  rings: rings,
+                  start: i,
+                  district: district,
+                  onOpenStory: (ring) {
+                    Navigator.of(context).pop();
+                    final match = cards.where((c) => c.storyId == ring.storyId);
+                    if (match.isNotEmpty) _open(match.first);
+                  },
+                ),
               ));
             },
             child: SizedBox(

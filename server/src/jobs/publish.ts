@@ -55,8 +55,8 @@ export async function publish() {
     }
   }
 
-  // Opened-card files only change when a card changes, so cache them longer.
-  for (const c of live.filter(c => +new Date(c.created_at) > Date.now() - 20 * 60_000)) {
+  // One file per live card (a few dozen at most), rewritten each tick so sources and polls stay current.
+  for (const c of live) {
     const sources = await q(`
       select o.name, o.kind, o.lean, a.url, a.published_at
       from card_sources cs join articles a on a.id = cs.article_id join outlets o on o.id = a.outlet_id
@@ -66,7 +66,7 @@ export async function publish() {
     const [poll] = await q(`
       select id, question_en, question_ta, options from polls
       where story_id = $1 and not paused and now() between opens_at and closes_at`, [c.story_id]);
-    await put(`cards/${c.id}.json`, { card: c, sources, coverage, poll: poll ?? null }, 3600);
+    await put(`cards/${c.id}.json`, { card: c, sources, coverage, poll: poll ?? null }, 600);
     files++;
   }
   return { files };
