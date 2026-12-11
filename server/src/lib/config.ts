@@ -4,7 +4,7 @@ const Env = z.object({
   DATABASE_URL: z.string(),
   // Gemini via AI Studio key: free tier for beta, pay-as-you-go after. Vertex has no free tier.
   GEMINI_API_KEY: z.string(),
-  WRITE_MODEL: z.string().default('gemini-flash-lite-latest'),
+  WRITE_MODEL: z.string().default('gemini-3.5-flash-lite'),
   EMBED_MODEL: z.string().default('gemini-embedding-001'),
   // Fallback when the Gemini free quota runs out: OpenRouter, pay-per-use from prepaid credit.
   OPENROUTER_API_KEY: z.string().optional(),
