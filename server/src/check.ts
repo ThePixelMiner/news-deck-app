@@ -26,7 +26,7 @@ await check('1. Gemini', ['GEMINI_API_KEY'], async () => {
 await check('2. Supabase database', ['DATABASE_URL'], async () => {
   const c = new pg.Client({ connectionString: env.DATABASE_URL, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 15000, query_timeout: 15000 });
   await c.connect();
-  const v = await c.query(`select extversion from pg_available_extensions where name = 'vector'`);
+  const v = await c.query(`select default_version as extversion from pg_available_extensions where name = 'vector'`);
   await c.end();
   return v.rows.length ? `connected, pgvector ${v.rows[0].extversion} available` : 'connected, but pgvector is not available';
 });

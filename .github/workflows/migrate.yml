@@ -14,7 +14,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          node -e 'try{const u=new URL(process.env.DATABASE_URL);if(/[\[\]]/.test(decodeURIComponent(u.password))||!u.hostname.includes("."))throw 0}catch{console.error("DATABASE_URL is not a valid link: remove [ ] around the password and percent-encode symbols");process.exit(1)}'
+          node -e 'try{const r=process.env.DATABASE_URL;if((r.match(/@/g)||[]).length!==1)throw 0;const u=new URL(r);if(/[\[\]]/.test(decodeURIComponent(u.password))||!u.hostname.includes("."))throw 0}catch{console.error("DATABASE_URL is not a valid link: remove [ ] around the password; a @ in the password must be written %40");process.exit(1)}'
       - name: Apply new migrations
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
