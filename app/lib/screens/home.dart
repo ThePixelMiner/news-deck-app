@@ -20,17 +20,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String district = 'Chennai';
   bool tamil = true;
-  late Future<(List<Ring>, List<DeckCard>)> load = _start();
+  late Future<(List<Ring>, List<DeckCard>)> load = _load();
 
-  // First launch: use the phone's location to pick the district; if refused or far away, ask.
-  Future<(List<Ring>, List<DeckCard>)> _start() async {
-    final d = await savedOrNearestDistrict();
-    if (d != null) {
+  @override
+  void initState() {
+    super.initState();
+    _locate();
+  }
+
+  // Show a deck straight away; meanwhile use the saved district or the phone's location.
+  // If location is refused or far from every district, ask the reader to pick.
+  Future<void> _locate() async {
+    final d = await savedOrNearestDistrict().timeout(const Duration(seconds: 20), onTimeout: () => null);
+    if (!mounted) return;
+    if (d == null) return _pickDistrict();
+    if (d != district) setState(() {
       district = d;
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _pickDistrict());
-    }
-    return _load();
+      load = _load();
+    });
   }
 
   Future<void> _pickDistrict() async {
@@ -49,8 +56,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       ),
     );
-    if (picked == null || picked == district) return;
+    if (picked == null) return;
     await saveDistrict(picked);
+    if (picked == district) return;
     setState(() {
       district = picked;
       load = _load();
