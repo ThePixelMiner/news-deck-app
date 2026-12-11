@@ -91,17 +91,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     section = 'all';
     _reload();
   }
-  final seen = <String>{};
-
-  Future<(List<Ring>, List<DeckCard>)> _load() async {
-    final lang = tamil ? 'ta' : 'en';
-    return (await widget.api.rings(district, lang), await widget.api.deck(district, lang));
-  }
-
-  void _open(DeckCard c) => _openId(c.id);
-  void _openId(String id) => Navigator.of(context).push(MaterialPageRoute(
-      fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: id, district: district, tamil: tamil)));
-
   void _open(DeckCard c) => _openId(c.id);
   void _openId(String id) => Navigator.of(context).push(MaterialPageRoute(
       fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: id, district: district, tamil: tamil)));
