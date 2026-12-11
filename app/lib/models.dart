@@ -20,18 +20,20 @@ class DeckCard {
 }
 
 class Ring {
-  final String id, storyId, label, scope, topic;
+  final String id, label, scope, topic;
   final String? imageUrl;
-  final List<({String title, String text})> slides;
+  final List<({String title, String text, String cardId, String? imageUrl})> slides;
 
   Ring.fromJson(Map<String, dynamic> j)
       : id = j['id'],
-        storyId = j['story_id'],
         label = j['label'],
         scope = j['scope'],
         topic = j['topic'] ?? 'general',
         imageUrl = j['image_url'],
-        slides = [for (final s in j['slides'] as List) (title: s['title'] as String, text: s['text'] as String)];
+        slides = [
+          for (final s in j['slides'] as List)
+            (title: s['title'] as String, text: (s['text'] ?? '') as String, cardId: s['card_id'] as String, imageUrl: s['image_url'] as String?)
+        ];
 
   /// Politics rings get the ink/white outline, everything else its scope colour.
   String get badge => topic == 'politics' ? 'pol' : scope;

@@ -71,8 +71,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return (await widget.api.rings(district, lang), await widget.api.deck(district, lang));
   }
 
-  void _open(DeckCard c) => Navigator.of(context).push(MaterialPageRoute(
-      fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: c.id, district: district, tamil: tamil)));
+  void _open(DeckCard c) => _openId(c.id);
+  void _openId(String id) => Navigator.of(context).push(MaterialPageRoute(
+      fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: id, district: district, tamil: tamil)));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -146,10 +147,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   rings: rings,
                   start: i,
                   district: district,
-                  onOpenStory: (ring) {
+                  onOpenStory: (cardId) {
                     Navigator.of(context).pop();
-                    final match = cards.where((c) => c.storyId == ring.storyId);
-                    if (match.isNotEmpty) _open(match.first);
+                    _openId(cardId);
                   },
                 ),
               ));

@@ -21,6 +21,47 @@ const put = (key: string, body: unknown, maxAge = 300) =>
 
 const slug = (d: string) => d.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
+// Topic catch-ups: each ring gathers the last day's cards on one topic (local news gets its own ring),
+// one slide per story. No extra AI calls: slides reuse each card's headline, summary and photo.
+const TOPIC: Record<string, [string, string]> = {
+  politics: ['Politics', 'அரசியல்'], government: ['Government', 'அரசு'], courts: ['Courts', 'நீதிமன்றம்'],
+  crime: ['Crime', 'குற்றம்'], weather: ['Weather', 'வானிலை'], transport: ['Transport', 'போக்குவரத்து'],
+  economy: ['Economy', 'பொருளாதாரம்'], business: ['Business', 'வணிகம்'], education: ['Education', 'கல்வி'],
+  health: ['Health', 'உடல்நலம்'], environment: ['Environment', 'சுற்றுச்சூழல்'], sports: ['Sports', 'விளையாட்டு'],
+  cinema: ['Cinema', 'சினிமா'], science: ['Science', 'அறிவியல்'], world: ['World', 'உலகம்'], general: ['News', 'செய்திகள்'],
+};
+
+function topicRings(cards: any[], district: string, lang: 'ta' | 'en') {
+  const dayAgo = Date.now() - 24 * 3.6e6;
+  const groups = new Map<string, any[]>();
+  for (const c of cards) {
+    if (+c.created_at < dayAgo) continue;
+    const key = c.scope === 'local' ? 'local' : c.scope === 'world' && c.topic !== 'sports' && c.topic !== 'business' ? 'world' : c.topic;
+    groups.set(key, [...(groups.get(key) ?? []), c]);
+  }
+  return [...groups.entries()]
+    .filter(([, cs]) => cs.length >= 3)
+    .map(([key, cs]) => {
+      const top = cs.sort((a, b) => b.heat - a.heat || +b.created_at - +a.created_at).slice(0, 6);
+      const label = key === 'local' ? (lang === 'ta' ? `${district} இன்று` : `${district} today`) : (TOPIC[key] ?? TOPIC.general)[lang === 'ta' ? 1 : 0];
+      return {
+        id: `${key}-${top[0].id}`, // changes when the lead story changes, so the ring shows as unseen again
+        label, topic: key === 'local' ? 'general' : key, scope: key === 'local' ? 'local' : top[0].scope,
+        image_url: top.find(c => c.image_url)?.image_url ?? null,
+        heat: cs.reduce((n, c) => n + Number(c.heat ?? 0), 0) + (key === 'local' ? 1e6 : 0), // local ring first
+        slides: top.map(c => ({
+          card_id: c.id, image_url: c.image_url,
+          title: lang === 'ta' ? c.headline_ta : c.headline_en,
+          text: shorten(lang === 'ta' ? c.summary_ta : c.summary_en, 28),
+        })),
+      };
+    })
+    .sort((a, b) => b.heat - a.heat).slice(0, 8)
+    .map(({ heat, ...r }) => r);
+}
+
+const shorten = (t: string, words: number) => { const w = (t ?? '').split(/\s+/); return w.length > words ? w.slice(0, words).join(' ') + '…' : t; };
+
 export async function publish() {
   const live = await q(`
     select distinct on (c.story_id) c.*, s.scope, s.district, s.topic, s.heat,
@@ -28,12 +69,6 @@ export async function publish() {
     from cards c join stories s on s.id = c.story_id
     where s.status = 'live'
     order by c.story_id, c.version desc`);
-  const rings = await q(`
-    select r.id, r.story_id, r.label, r.slides, s.scope, s.district, s.topic, s.heat,
-      (select c.image_url from cards c where c.story_id = r.story_id order by c.version desc limit 1) as image_url
-    from rings r join stories s on s.id = r.story_id
-    where r.expires_at > now() and s.status = 'live'`);
-
   // Newest first, with a head start for nearer news: local +6h, Tamil Nadu +3h.
   const boost: Record<string, number> = { local: 6, tn: 3, india: 0, world: 0 };
   const fresh = (c: { created_at: Date; scope: string }) => +c.created_at / 3.6e6 + (boost[c.scope] ?? 0);
@@ -41,8 +76,6 @@ export async function publish() {
   for (const district of config.DISTRICTS.split(',').map(d => d.trim())) {
     const mine = live.filter(c => c.scope !== 'local' || c.district === district)
       .sort((a, b) => fresh(b) - fresh(a)).slice(0, 100);
-    const myRings = rings.filter(r => r.scope !== 'local' || r.district === district)
-      .sort((a, b) => Number(b.scope === 'local') - Number(a.scope === 'local') || b.heat - a.heat).slice(0, 8);
     for (const lang of ['ta', 'en'] as const) {
       await put(`feed/${slug(district)}/${lang}/deck.json`, {
         updated: new Date().toISOString(),
@@ -53,7 +86,7 @@ export async function publish() {
           image_url: c.image_url, source_count: c.source_count, created_at: c.created_at,
         })),
       });
-      await put(`feed/${slug(district)}/${lang}/rings.json`, { rings: myRings.map(({ heat, ...r }) => r) });
+      await put(`feed/${slug(district)}/${lang}/rings.json`, { rings: topicRings(mine, district, lang) });
       files += 2;
     }
   }

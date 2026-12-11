@@ -4,13 +4,13 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/cards.dart';
 
-/// A trending ring: 3-6 slides, 5 s each. Tap right = next, left = back, swipe down = close.
+/// A topic catch-up: one slide per story (3-6), 5 s each. 'Open full story' opens that slide's card. Tap right = next, left = back, swipe down = close.
 class RingViewer extends StatefulWidget {
   const RingViewer({super.key, required this.rings, required this.start, required this.district, required this.onOpenStory});
   final List<Ring> rings;
   final int start;
   final String district;
-  final void Function(Ring) onOpenStory;
+  final void Function(String cardId) onOpenStory;
 
   @override
   State<RingViewer> createState() => _RingViewerState();
@@ -64,7 +64,7 @@ class _RingViewerState extends State<RingViewer> with SingleTickerProviderStateM
         },
         onTapUp: (d) => d.localPosition.dx < MediaQuery.sizeOf(context).width * .35 ? _back() : _next(),
         child: Stack(fit: StackFit.expand, children: [
-          CardPhoto(r.imageUrl, r.badge),
+          CardPhoto(s.imageUrl ?? r.imageUrl, r.badge),
           const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.4, .8], colors: [Colors.transparent, Color(0xE0000000)]))),
           SafeArea(
             child: Padding(
@@ -90,6 +90,8 @@ class _RingViewerState extends State<RingViewer> with SingleTickerProviderStateM
                 const SizedBox(height: 12),
                 Row(children: [
                   ScopeBadge(r.badge, district: widget.district),
+                  const SizedBox(width: 8),
+                  Text(r.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                   const Spacer(),
                   IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close, color: Colors.white)),
                 ]),
@@ -97,13 +99,13 @@ class _RingViewerState extends State<RingViewer> with SingleTickerProviderStateM
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.title, style: Brand.headline(34, color: Colors.white)),
+                    Text(s.title, style: Brand.headline(30, color: Colors.white)),
                     const SizedBox(height: 8),
                     Text(s.text, style: const TextStyle(color: Colors.white, fontSize: 15.5)),
                     const SizedBox(height: 14),
                     FilledButton(
                       style: FilledButton.styleFrom(backgroundColor: Brand.paper, foregroundColor: Brand.ink),
-                      onPressed: () => widget.onOpenStory(r),
+                      onPressed: () => widget.onOpenStory(s.cardId),
                       child: const Text('Open full story'),
                     ),
                   ]),
