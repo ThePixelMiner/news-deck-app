@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'api.dart';
 import 'theme.dart';
@@ -18,6 +19,8 @@ class NewsDeckApp extends StatelessWidget {
         title: 'News',
         debugShowCheckedModeBanner: false,
         theme: Brand.theme(),
+        // Let a mouse drag scroll and pull, like a finger, so the web build behaves like the phone.
+        scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: PointerDeviceKind.values.toSet()),
         home: HomeScreen(api: Api(feedBase)),
         // On a wide screen (desktop browser) show the app at phone width, centred.
         builder: (context, child) => ColoredBox(
