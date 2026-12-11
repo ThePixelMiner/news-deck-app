@@ -42,7 +42,8 @@ export async function edition() {
        JSON.stringify({ ...check, prompt_version: promptVersion })]);
     for (const r of reports) await q(`insert into card_sources values ($1,$2) on conflict do nothing`, [card.id, r.article_id]);
 
-    await q(`update stories set status = $2, topic = $3, risk = $4 where id = $1`, [id, status, draft.topic, draft.risk]);
+    await q(`update stories set status = $2, topic = $3, risk = $4, scope = $5, district = $6 where id = $1`,
+      [id, status, draft.topic, draft.risk, draft.scope, draft.scope === 'local' ? draft.district : null]);
     await q(`delete from rings where story_id = $1`, [id]);
     await q(`insert into rings (story_id, label, slides) values ($1,$2,$3)`,
       [id, draft.headline_en.split(' ').slice(0, 2).join(' '), JSON.stringify(draft.ring_slides)]);

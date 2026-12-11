@@ -22,7 +22,9 @@ export const Draft = z.object({
   side_govt: z.string().nullable(),
   side_opp: z.string().nullable(),
   record_shows: z.string().nullable(),
-  topic: z.string(),
+  scope: z.enum(['local', 'tn', 'india', 'world']),
+  district: z.string().nullable(),
+  topic: z.enum(['politics', 'government', 'courts', 'crime', 'weather', 'transport', 'economy', 'business', 'education', 'health', 'environment', 'sports', 'cinema', 'science', 'world', 'general']),
   risk: z.enum(['death', 'court', 'communal', 'breaking']).nullable(),
   ring_slides: z.array(z.object({ title: z.string(), text: z.string() })).min(3).max(6),
 });
@@ -39,6 +41,13 @@ Rules:
 - style: "number" when one figure is the story (rain mm, price, count); "sides" when the topic is politics
   and there are clear government and opposition positions; otherwise "photo".
 - For "sides": state each side fairly in their own terms; record_shows is one checkable fact from a report.
+- big_number: only for style "number", the figure itself with its unit (e.g. "48 mm", "₹7,140"); else null.
+- side_govt, side_opp, record_shows: only for style "sides"; else null.
+- scope: where the story happens. "local" only for one Tamil Nadu district (set district to its name,
+  e.g. "Madurai", "Chennai", "Coimbatore", "Tiruchirappalli"); "tn" for Tamil Nadu as a whole; "india" for elsewhere
+  in India or national; "world" for outside India. district is null unless scope is "local".
+- topic: the closest of the allowed values; "politics" when it is about parties, elections or political leaders.
+- ring_slides: 3 to 6 short slides (title under 5 words, text under 20 words) telling the story step by step.
 - Never use party colours, never take a side, never guess.
 - risk: "death", "court", "communal" or "breaking" if the story involves any of these, else null.
 - Tamil text must be natural spoken-written Tamil, not a word-for-word translation.`;
