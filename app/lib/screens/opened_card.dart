@@ -91,7 +91,7 @@ class OpenedCard extends StatelessWidget {
         height: 14,
         decoration: BoxDecoration(border: Border.all(color: Brand.ink, width: 1.5), borderRadius: BorderRadius.circular(99)),
         clipBehavior: Clip.antiAlias,
-        child: Row(children: [for (final p in parts) if (p.$2 > 0) Expanded(flex: p.$2, child: ColoredBox(color: p.$3))]),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final p in parts) if (p.$2 > 0) Expanded(flex: p.$2, child: ColoredBox(color: p.$3))]),
       ),
       const SizedBox(height: 8),
       Wrap(spacing: 14, children: [for (final p in parts) Text('${p.$1} ${p.$2}', style: const TextStyle(fontSize: 12.5, color: Brand.mute))]),

@@ -19,5 +19,10 @@ class NewsDeckApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: Brand.theme(),
         home: HomeScreen(api: Api(feedBase)),
+        // On a wide screen (desktop browser) show the app at phone width, centred.
+        builder: (context, child) => ColoredBox(
+          color: const Color(0xFFE7E2DA),
+          child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: child)),
+        ),
       );
 }
