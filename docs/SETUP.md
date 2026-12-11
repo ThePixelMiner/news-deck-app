@@ -52,12 +52,20 @@ key is set. The writer is given the exact JSON shape it must return.
 
 ## News sources
 
-Checked 11 Dec 2026, all returning fresh items: The Hindu (Tamil Nadu, Chennai, Madurai, Coimbatore,
-Tiruchi, India, World), Times of India (Chennai, India, World), Oneindia Tamil, BBC Tamil, BBC World,
-PIB Chennai. See `db/seed/outlets.sql`.
+21 feeds. Checked 11 Dec 2026, all returning fresh items:
+- English: The Hindu (Tamil Nadu, Chennai, Madurai, Coimbatore, Tiruchi, India, World), Times of India
+  (Chennai, India, World), New Indian Express (TN), NDTV (Top stories, South), Hindustan Times (India, World),
+  BBC World, PIB Chennai.
+- Tamil: Dinamani (Tamil Nadu), Vikatan, Oneindia Tamil, BBC Tamil.
+See `db/migrations/003_seed_outlets.sql` and `004_more_outlets.sql`.
 
-Not usable yet (no working public feed found): DT Next, Dinamani, Hindu Tamil Thisai, Indian Express
-(blocks bots), New Indian Express, News18 Tamil, Puthiya Thalaimurai, Daily Thanthi, Vikatan.
+Not usable yet: DT Next, Daily Thanthi, News18 Tamil, Puthiya Thalaimurai (no public feed found, 404),
+Indian Express (403, blocks bots), Hindu Tamil Thisai. Google News search feeds work per district but
+link through Google and carry no story text; not used for now.
+
+Single-source cards are allowed (Balaji, 11 Dec): labelled "1 source only" in the app, rewritten as a
+2-source card when a second outlet reports the story. Single-source politics goes to an editor.
+Turn off with the `MIN_SOURCES=2` env on the Tick workflow.
 
 Gaps: no Tamil-language district feeds yet, and every outlet starts as `neutral` on the coverage bar
 until a person reviews the list.
