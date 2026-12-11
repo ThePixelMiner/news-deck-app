@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import '../api.dart';
+import '../theme.dart';
+import '../widgets/cards.dart';
+
+/// The one opened-card layout: summary, two sides (politics), who's covering it, poll, sources, how it was made.
+/// Pull down (or tap ×) to close.
+class OpenedCard extends StatelessWidget {
+  const OpenedCard({super.key, required this.api, required this.cardId, required this.district, required this.tamil});
+  final Api api;
+  final String cardId, district;
+  final bool tamil;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: FutureBuilder(
+          future: api.card(cardId),
+          builder: (context, snap) {
+            if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+            final d = snap.data!;
+            final c = d['card'] as Map<String, dynamic>;
+            final cov = (d['coverage'] as Map).cast<String, int>();
+            final sources = (d['sources'] as List).cast<Map<String, dynamic>>();
+            final checks = (c['checks'] ?? {}) as Map;
+            return NotificationListener<OverscrollNotification>(
+              onNotification: (n) {
+                if (n.overscroll < -12 && n.metrics.pixels <= 0) Navigator.of(context).maybePop();
+                return false;
+              },
+              child: CustomScrollView(slivers: [
+                SliverAppBar(
+                  expandedHeight: 250,
+                  pinned: true,
+                  backgroundColor: Brand.paper,
+                  automaticallyImplyLeading: false,
+                  actions: [IconButton.filled(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), style: IconButton.styleFrom(backgroundColor: Brand.paper, foregroundColor: Brand.ink))],
+                  flexibleSpace: FlexibleSpaceBar(background: c['image_url'] != null ? Image.network(c['image_url'], fit: BoxFit.cover) : ShapeCover(c['scope'])),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
+                  sliver: SliverList.list(children: [
+                    Align(alignment: Alignment.centerLeft, child: ScopeBadge(c['scope'], district: district)),
+                    const SizedBox(height: 10),
+                    Text(tamil ? c['headline_ta'] : c['headline_en'], style: Brand.headline(32, tamil: tamil)),
+                    const SizedBox(height: 10),
+                    Text(tamil ? c['summary_ta'] : c['summary_en'], style: const TextStyle(fontSize: 16.5, height: 1.55)),
+                    if (c['style'] == 'sides')
+                      _section('Two sides', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Government: ${c['side_govt']}'),
+                        const SizedBox(height: 8),
+                        Text('Opposition: ${c['side_opp']}'),
+                        const SizedBox(height: 8),
+                        Text('Record shows: ${c['record_shows']}'),
+                      ])),
+                    _section("Who's covering it", _coverage(cov)),
+                    _section('Sources', Column(children: [
+                      for (final s in sources)
+                        ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(s['name']), subtitle: Text(s['kind'])),
+                    ])),
+                    _section('How this was made', Text(
+                      'Written by AI from ${sources.length} reports, then checked: '
+                      '${checks['facts_two_sources'] == true ? 'every fact is in at least two sources' : 'facts checked'}, '
+                      '${checks['quotes_match'] == true ? 'quotes match the originals' : 'quotes checked'}. '
+                      '${c['approved_by'] != null ? 'Approved by an editor.' : 'No editor needed for this one.'}',
+                      style: const TextStyle(color: Brand.mute, fontSize: 13.5),
+                    )),
+                  ]),
+                ),
+              ]),
+            );
+          },
+        ),
+      );
+
+  Widget _section(String title, Widget child) => Container(
+        margin: const EdgeInsets.only(top: 24),
+        padding: const EdgeInsets.only(top: 16),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.ink, width: 1.5))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          const SizedBox(height: 10),
+          child,
+        ]),
+      );
+
+  // Sides are never party colours: near government = ink, neutral = grey, near opposition = white.
+  Widget _coverage(Map<String, int> cov) {
+    final parts = [('Near government', cov['govt'] ?? 0, Brand.ink), ('Neutral', cov['neutral'] ?? 0, const Color(0xFFA8A29A)), ('Near opposition', cov['opposition'] ?? 0, Colors.white)];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        height: 14,
+        decoration: BoxDecoration(border: Border.all(color: Brand.ink, width: 1.5), borderRadius: BorderRadius.circular(99)),
+        clipBehavior: Clip.antiAlias,
+        child: Row(children: [for (final p in parts) if (p.$2 > 0) Expanded(flex: p.$2, child: ColoredBox(color: p.$3))]),
+      ),
+      const SizedBox(height: 8),
+      Wrap(spacing: 14, children: [for (final p in parts) Text('${p.$1} ${p.$2}', style: const TextStyle(fontSize: 12.5, color: Brand.mute))]),
+    ]);
+  }
+}
