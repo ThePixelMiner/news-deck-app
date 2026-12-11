@@ -46,7 +46,7 @@ Rules:
 // Ask for JSON. Gemini's free tier first; if it is out of quota, OpenRouter's prepaid credit.
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 // Models to try in order; a busy (503) model is retried, then the next one is used.
-const MODELS = [config.WRITE_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const MODELS = [config.WRITE_MODEL, 'gemini-3.1-flash-lite', 'gemini-3.5-flash'];
 
 async function generateJson(prompt: string, temperature: number, schema: z.ZodType): Promise<unknown> {
   const jsonSchema = z.toJSONSchema(schema);
@@ -65,7 +65,7 @@ async function generateJson(prompt: string, temperature: number, schema: z.ZodTy
         lastErr = err;
         const msg = String((err as Error).message);
         if (/503|UNAVAILABLE|overloaded/i.test(msg)) { await sleep(2000 * (attempt + 1)); continue; }
-        if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) break; // this model's quota is used up: next model
+        if (/429|RESOURCE_EXHAUSTED|quota|404|NOT_FOUND|no longer available/i.test(msg)) break; // quota used up or model gone: next model
         throw err;
       }
     }
