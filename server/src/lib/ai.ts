@@ -14,8 +14,8 @@ export async function embed(text: string): Promise<number[]> {
 // What the writer must return for one story.
 export const Draft = z.object({
   style: z.enum(['photo', 'number', 'sides']),
-  headline_en: z.string().max(90),
-  headline_ta: z.string().max(120),
+  headline_en: z.string(),
+  headline_ta: z.string(),
   summary_en: z.string(),
   summary_ta: z.string(),
   big_number: z.string().nullable(),
@@ -44,17 +44,35 @@ Rules:
 - Tamil text must be natural spoken-written Tamil, not a word-for-word translation.`;
 
 // Ask for JSON. Gemini's free tier first; if it is out of quota, OpenRouter's prepaid credit.
-async function generateJson(prompt: string, temperature: number): Promise<unknown> {
-  try {
-    const res = await ai.models.generateContent({
-      model: config.WRITE_MODEL,
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      config: { responseMimeType: 'application/json', temperature },
-    });
-    return JSON.parse(res.text ?? '{}');
-  } catch (err) {
-    const quota = /429|RESOURCE_EXHAUSTED|quota/i.test(String((err as Error).message));
-    if (!quota || !config.OPENROUTER_API_KEY) throw err;
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+// Models to try in order; a busy (503) model is retried, then the next one is used.
+const MODELS = [config.WRITE_MODEL, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+
+async function generateJson(prompt: string, temperature: number, schema: z.ZodType): Promise<unknown> {
+  const jsonSchema = z.toJSONSchema(schema);
+  prompt += `\n\nAnswer with JSON only, matching this JSON Schema exactly:\n${JSON.stringify(jsonSchema)}`;
+  let lastErr: unknown;
+  for (const model of [...new Set(MODELS)]) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await ai.models.generateContent({
+          model,
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          config: { responseMimeType: 'application/json', responseJsonSchema: jsonSchema, temperature },
+        });
+        return JSON.parse(res.text ?? '{}');
+      } catch (err) {
+        lastErr = err;
+        const msg = String((err as Error).message);
+        if (/503|UNAVAILABLE|overloaded/i.test(msg)) { await sleep(2000 * (attempt + 1)); continue; }
+        if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) break; // this model's quota is used up: next model
+        throw err;
+      }
+    }
+  }
+  {
+    const err = lastErr as Error;
+    if (!config.OPENROUTER_API_KEY) throw err;
     console.warn('Gemini quota hit, using OpenRouter');
     const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
@@ -74,7 +92,7 @@ async function generateJson(prompt: string, temperature: number): Promise<unknow
 
 export async function writeCard(reports: { outlet: string; title: string; body: string }[]): Promise<{ draft: Draft; promptVersion: string }> {
   const text = reports.map((r, i) => `REPORT ${i + 1} (${r.outlet})\n${r.title}\n${r.body}`).join('\n\n');
-  const draft = Draft.parse(await generateJson(`${RULES}\n\n${text}`, 0.2));
+  const draft = Draft.parse(await generateJson(`${RULES}\n\n${text}`, 0.2, Draft));
   return { draft, promptVersion: PROMPT_VERSION };
 }
 
@@ -87,6 +105,6 @@ export const Check = z.object({
 
 export async function checkCard(draft: Draft, reports: { outlet: string; title: string; body: string }[]) {
   const text = reports.map((r, i) => `REPORT ${i + 1} (${r.outlet})\n${r.title}\n${r.body}`).join('\n\n');
-  return Check.parse(await generateJson(`Check this news card against the reports. List every claim not supported by at least two reports and every quote that does not match a report word for word. Answer JSON {facts_two_sources, quotes_match, problems}.\n\nCARD\n${JSON.stringify(draft)}\n\n${text}`, 0));
+  return Check.parse(await generateJson(`Check this news card against the reports. List every claim not supported by at least two reports and every quote that does not match a report word for word. \n\nCARD\n${JSON.stringify(draft)}\n\n${text}`, 0, Check));
 }
 
