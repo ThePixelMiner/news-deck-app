@@ -21,12 +21,22 @@ GitHub repo secrets (Settings > Secrets and variables > Actions); never in code 
 - **Probe feeds**: checks whether feed URLs respond with fresh items.
 - **Tick**: one full cycle (gather, write + check, heat, publish). Logs end with a line like
   `{"job":"tick","added":8,"live":2,"editor":2,"rejected":3,"files":26}`.
+- **Build web app**: builds the Flutter app for the web and uploads it to the bucket under `app/`.
+  Runs by itself on every push that changes `app/`, or by hand.
 
 ## Where to see the output
 
 - Deck for a district: `https://pub-6dbafb5f5bff48f6bd3ebb4ae13164e5.r2.dev/feed/<district>/<en|ta>/deck.json`
   (districts: chennai, madurai, coimbatore, tiruchirappalli, tirunelveli, salem)
 - Rings: same folder, `rings.json`. Opened card: `/cards/<card id>.json`.
+
+## Web app
+
+- Open on any phone or computer: https://pub-6dbafb5f5bff48f6bd3ebb4ae13164e5.r2.dev/app/index.html
+- It reads the feed from the same bucket, so new cards show up after each hourly Tick.
+- On a wide screen it sits in a phone-width frame.
+- The r2.dev link is rate-limited by Cloudflare and meant for testing. For launch, put a custom domain on the bucket.
+- Checked 11 Dec 2026: rings, Tamil number card, opened card (summary, coverage bar, sources, how it was made).
 
 ## Stories waiting for an editor
 
