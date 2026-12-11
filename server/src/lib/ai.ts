@@ -43,14 +43,38 @@ Rules:
 - risk: "death", "court", "communal" or "breaking" if the story involves any of these, else null.
 - Tamil text must be natural spoken-written Tamil, not a word-for-word translation.`;
 
+// Ask for JSON. Gemini's free tier first; if it is out of quota, OpenRouter's prepaid credit.
+async function generateJson(prompt: string, temperature: number): Promise<unknown> {
+  try {
+    const res = await ai.models.generateContent({
+      model: config.WRITE_MODEL,
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      config: { responseMimeType: 'application/json', temperature },
+    });
+    return JSON.parse(res.text ?? '{}');
+  } catch (err) {
+    const quota = /429|RESOURCE_EXHAUSTED|quota/i.test(String((err as Error).message));
+    if (!quota || !config.OPENROUTER_API_KEY) throw err;
+    console.warn('Gemini quota hit, using OpenRouter');
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: config.OPENROUTER_MODEL,
+        temperature,
+        response_format: { type: 'json_object' },
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+    if (!res.ok) throw new Error(`OpenRouter ${res.status}: ${await res.text()}`);
+    const body = (await res.json()) as { choices: { message: { content: string } }[] };
+    return JSON.parse(body.choices[0].message.content);
+  }
+}
+
 export async function writeCard(reports: { outlet: string; title: string; body: string }[]): Promise<{ draft: Draft; promptVersion: string }> {
   const text = reports.map((r, i) => `REPORT ${i + 1} (${r.outlet})\n${r.title}\n${r.body}`).join('\n\n');
-  const res = await ai.models.generateContent({
-    model: config.WRITE_MODEL,
-    contents: [{ role: 'user', parts: [{ text: `${RULES}\n\n${text}` }] }],
-    config: { responseMimeType: 'application/json', temperature: 0.2 },
-  });
-  const draft = Draft.parse(JSON.parse(res.text ?? '{}'));
+  const draft = Draft.parse(await generateJson(`${RULES}\n\n${text}`, 0.2));
   return { draft, promptVersion: PROMPT_VERSION };
 }
 
@@ -63,11 +87,6 @@ export const Check = z.object({
 
 export async function checkCard(draft: Draft, reports: { outlet: string; title: string; body: string }[]) {
   const text = reports.map((r, i) => `REPORT ${i + 1} (${r.outlet})\n${r.title}\n${r.body}`).join('\n\n');
-  const res = await ai.models.generateContent({
-    model: config.WRITE_MODEL,
-    contents: [{ role: 'user', parts: [{ text: `Check this news card against the reports. List every claim not supported by at least two reports and every quote that does not match a report word for word. Answer JSON {facts_two_sources, quotes_match, problems}.\n\nCARD\n${JSON.stringify(draft)}\n\n${text}` }] }],
-    config: { responseMimeType: 'application/json', temperature: 0 },
-  });
-  return Check.parse(JSON.parse(res.text ?? '{}'));
+  return Check.parse(await generateJson(`Check this news card against the reports. List every claim not supported by at least two reports and every quote that does not match a report word for word. Answer JSON {facts_two_sources, quotes_match, problems}.\n\nCARD\n${JSON.stringify(draft)}\n\n${text}`, 0));
 }
 

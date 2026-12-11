@@ -25,10 +25,13 @@ Every card is written by AI from at least two outlets, checked, and credits its 
 | Database (Postgres + pgvector) | Supabase free (500 MB); the job's own traffic keeps it from pausing | free |
 | Feed files the app reads | Cloudflare R2 (10 GB, free egress) | free |
 | Writing, checking, embeddings | Gemini API key, Flash-Lite, capped per tick | free tier in beta |
+| AI fallback when Gemini's free quota runs out | OpenRouter, prepaid credit (`OPENROUTER_API_KEY`, model set by `OPENROUTER_MODEL`) | cents per day, from a $10 top-up |
 | Push | Firebase Cloud Messaging | free |
 | Votes | Supabase anonymous auth + `cast_vote` | free |
 
 Paid only when it grows: Gemini pay-as-you-go past the free quota, Supabase Pro past 500 MB. Set a ₹100 budget alert on the Google Cloud project.
+
+Chat subscriptions (Claude, ChatGPT, Gemini app) don't include API access, so they're used for building and design work, not for running the pipeline.
 
 ## Rules the code keeps
 
