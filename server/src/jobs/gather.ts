@@ -93,6 +93,11 @@ const stripHtml = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 // Live cards without a photo: try the source articles' preview photos (a few per tick).
 export async function backfillImages() {
+  // An image an outlet reuses on 3+ articles is its stock placeholder (logo, emblem), not a news photo: drop it.
+  await q(`update articles set image_url = null where image_url in (
+    select image_url from articles where image_url is not null group by image_url having count(*) >= 3)`);
+  await q(`update cards set image_url = null where image_url is not null and image_url not in (
+    select image_url from articles where image_url is not null)`);
   const cards = await q<{ id: string }>(`
     select c.id from cards c join stories s on s.id = c.story_id
     where s.status = 'live' and c.image_url is null order by c.created_at desc limit 40`);
