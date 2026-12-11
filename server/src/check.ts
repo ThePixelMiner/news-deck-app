@@ -15,6 +15,9 @@ async function check(name: string, needs: string[], fn: () => Promise<string>) {
 
 await check('1. Gemini', ['GEMINI_API_KEY'], async () => {
   const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  const names: string[] = [];
+  for await (const m of await ai.models.list()) if (m.name && /flash|embedding/.test(m.name)) names.push(m.name.replace('models/', ''));
+  console.log('Models this key can use:', names.join(', '));
   const r = await ai.models.generateContent({ model: env.WRITE_MODEL ?? 'gemini-flash-lite-latest', contents: 'Reply with the single word: ready' });
   const e = await ai.models.embedContent({ model: 'gemini-embedding-001', contents: 'test', config: { outputDimensionality: 768 } });
   return `writes ("${r.text?.trim()}") and embeds (${e.embeddings?.[0]?.values?.length} numbers)`;
