@@ -1,7 +1,6 @@
 // Hourly (and when a story changes): write, check and publish cards for stories that need it.
 import { q } from '../lib/db.js';
 import { writeCard, checkCard } from '../lib/ai.js';
-import { maybePush } from './push.js';
 import { config } from '../lib/config.js';
 
 const MIN_SOURCES = 2;
@@ -20,8 +19,14 @@ export async function edition() {
       from articles a join outlets o on o.id = a.outlet_id
       where a.story_id = $1 order by a.published_at desc limit 8`, [id]);
 
-    const { draft, promptVersion } = await writeCard(reports);
-    const check = await checkCard(draft, reports);
+    let draft, promptVersion, check;
+    try {
+      ({ draft, promptVersion } = await writeCard(reports));
+      check = await checkCard(draft, reports);
+    } catch (err) {
+      console.warn(`write failed for story ${id}:`, (err as Error).message.slice(0, 200));
+      continue; // try again next tick
+    }
     const passed = check.facts_two_sources && check.quotes_match;
     const needsEditor = draft.risk !== null || draft.style === 'sides';
     const status = !passed ? 'rejected' : needsEditor ? 'needs_editor' : 'live';
@@ -42,7 +47,10 @@ export async function edition() {
     await q(`insert into rings (story_id, label, slides) values ($1,$2,$3)`,
       [id, draft.headline_en.split(' ').slice(0, 2).join(' '), JSON.stringify(draft.ring_slides)]);
 
-    if (status === 'live') { out.live++; await maybePush(id); }
+    if (status === 'live') {
+      out.live++;
+      if (process.env.PUSH_ENABLED === 'on') await (await import('./push.js')).maybePush(id);
+    }
     else if (status === 'needs_editor') out.editor++;
     else out.rejected++;
   }

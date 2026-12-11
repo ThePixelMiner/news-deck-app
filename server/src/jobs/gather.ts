@@ -14,14 +14,15 @@ export async function gather() {
   let added = 0;
   for (const o of outlets) {
     try {
-      const xml = await (await fetch(o.feed_url, { signal: AbortSignal.timeout(10_000) })).text();
+      const xml = await (await fetch(o.feed_url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'Mozilla/5.0 (news-deck)' } })).text();
       const items: Item[] = [parser.parse(xml)?.rss?.channel?.item ?? []].flat();
-      for (const it of items.slice(0, 30)) {
+      for (const it of items.slice(0, Number(process.env.ITEMS_PER_FEED ?? 15))) {
         if (!it.link || !it.title) continue;
         const exists = await q(`select 1 from articles where url = $1`, [it.link]);
         if (exists.length) continue;
         const body = stripHtml(it.description ?? '');
         const vec = await embed(`${it.title}\n${body}`);
+        await new Promise(r => setTimeout(r, 250)); // stay under the free tier's per-minute limit
         const [a] = await q<{ id: string }>(
           `insert into articles (outlet_id, url, title, body, image_url, published_at, embedding)
            values ($1,$2,$3,$4,$5,$6,$7) returning id`,
