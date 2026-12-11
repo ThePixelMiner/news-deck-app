@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../widgets/cards.dart';
@@ -40,7 +42,18 @@ class OpenedCard extends StatelessWidget {
                   pinned: true,
                   backgroundColor: Brand.paper,
                   automaticallyImplyLeading: false,
-                  actions: [IconButton.filled(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), style: IconButton.styleFrom(backgroundColor: Brand.paper, foregroundColor: Brand.ink))],
+                  actions: [
+                    IconButton.filled(
+                      tooltip: 'Share',
+                      onPressed: () => SharePlus.instance.share(ShareParams(
+                          text: '${tamil ? c['headline_ta'] : c['headline_en']}\n${sources.isNotEmpty ? sources.first['url'] : ''}')),
+                      icon: const Icon(Icons.ios_share, size: 20),
+                      style: IconButton.styleFrom(backgroundColor: Brand.paper, foregroundColor: Brand.ink),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton.filled(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), style: IconButton.styleFrom(backgroundColor: Brand.paper, foregroundColor: Brand.ink)),
+                    const SizedBox(width: 8),
+                  ],
                   flexibleSpace: FlexibleSpaceBar(background: CardPhoto(c['image_url'], c['scope'])),
                 ),
                 SliverPadding(
@@ -60,9 +73,26 @@ class OpenedCard extends StatelessWidget {
                         Text('Record shows: ${c['record_shows']}'),
                       ])),
                     _section("Who's covering it", _coverage(cov)),
-                    _section('Sources', Column(children: [
+                    _section(tamil ? 'மூலங்கள் · முழு செய்தியைப் படிக்க' : 'Sources · read the full report', Column(children: [
                       for (final s in sources)
-                        ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(s['name']), subtitle: Text(s['kind'])),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Brand.line)),
+                            child: ListTile(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              leading: CircleAvatar(
+                                backgroundColor: Brand.ink,
+                                child: Text((s['name'] as String).substring(0, 1), style: const TextStyle(color: Brand.paper, fontWeight: FontWeight.w800)),
+                              ),
+                              title: Text((s['name'] as String), style: const TextStyle(fontWeight: FontWeight.w700)),
+                              subtitle: Text(s['kind'] == 'govt' ? 'Government release' : 'Original report'),
+                              trailing: const Icon(Icons.north_east, size: 18),
+                              onTap: () => launchUrl(Uri.parse(s['url']), mode: LaunchMode.externalApplication),
+                            ),
+                          ),
+                        ),
                     ])),
                     _section('How this was made', Text(
                       (sources.map((s) => s['name']).toSet().length < 2

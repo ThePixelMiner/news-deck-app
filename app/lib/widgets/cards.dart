@@ -56,7 +56,11 @@ class CardFace extends StatelessWidget {
   final String district;
   final bool tamil;
 
-  String get meta => '${card.sourceCount == 1 ? '1 source only' : '${card.sourceCount} sources'} · ${_ago(card.createdAt)}';
+  String get meta => [
+        if (card.outlet != null) card.outlet!.split(':').first,
+        _ago(card.createdAt),
+        card.sourceCount == 1 ? '1 source only' : '${card.sourceCount} sources',
+      ].join('  ·  ');
 
   @override
   Widget build(BuildContext context) => ClipRRect(

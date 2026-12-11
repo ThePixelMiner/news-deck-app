@@ -1,6 +1,7 @@
 class DeckCard {
   final String id, storyId, style, scope, headline;
-  final String? bigNumber, sideGovt, sideOpp, recordShows, imageUrl;
+  final String? bigNumber, sideGovt, sideOpp, recordShows, imageUrl, outlet;
+  final String topic;
   final int sourceCount;
   final DateTime createdAt;
 
@@ -15,6 +16,8 @@ class DeckCard {
         sideOpp = j['side_opp'],
         recordShows = j['record_shows'],
         imageUrl = j['image_url'],
+        outlet = j['outlet'],
+        topic = j['topic'] ?? 'general',
         sourceCount = j['source_count'] ?? 0,
         createdAt = DateTime.parse(j['created_at']);
 }
