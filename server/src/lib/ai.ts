@@ -11,6 +11,29 @@ export async function embed(text: string): Promise<number[]> {
   return values;
 }
 
+// Many texts in one call (up to 100 per request), much faster than one call each.
+export async function embedMany(texts: string[]): Promise<number[][]> {
+  const out: number[][] = [];
+  for (let i = 0; i < texts.length; i += 50) {
+    const chunk = texts.slice(i, i + 50).map(t => t.slice(0, 8000));
+    const res = await ai.models.embedContent({ model: config.EMBED_MODEL, contents: chunk, config: { outputDimensionality: 768 } });
+    const vecs = res.embeddings?.map(e => e.values ?? []) ?? [];
+    if (vecs.length !== chunk.length || vecs.some(v => !v.length)) throw new Error('embedding batch incomplete');
+    out.push(...vecs);
+  }
+  return out;
+}
+
+/** Run fn over items, n at a time. */
+export async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await fn(items[i]); }
+  }));
+  return out;
+}
+
 // What the writer must return for one story.
 export const Draft = z.object({
   style: z.enum(['photo', 'number', 'sides']),

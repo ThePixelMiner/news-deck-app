@@ -1,6 +1,6 @@
 // Writes the whole feed as static JSON to Cloudflare R2. The app reads these files directly:
 // no API server to pay for, and R2 does not charge for egress.
-//   feed/<district>/<lang>/deck.json   up to 30 cards, local first
+//   feed/<district>/<lang>/deck.json   up to 100 cards, newest first with nearer news boosted
 //   feed/<district>/<lang>/rings.json  up to 8 trending rings
 //   cards/<id>.json                    the opened card: summary, sources, coverage, poll
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -20,7 +20,6 @@ const put = (key: string, body: unknown, maxAge = 300) =>
   }));
 
 const slug = (d: string) => d.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const rank: Record<string, number> = { local: 0, tn: 1, india: 2, world: 3 };
 
 export async function publish() {
   const live = await q(`
@@ -35,10 +34,13 @@ export async function publish() {
     from rings r join stories s on s.id = r.story_id
     where r.expires_at > now() and s.status = 'live'`);
 
+  // Newest first, with a head start for nearer news: local +6h, Tamil Nadu +3h.
+  const boost: Record<string, number> = { local: 6, tn: 3, india: 0, world: 0 };
+  const fresh = (c: { created_at: Date; scope: string }) => +c.created_at / 3.6e6 + (boost[c.scope] ?? 0);
   let files = 0;
   for (const district of config.DISTRICTS.split(',').map(d => d.trim())) {
     const mine = live.filter(c => c.scope !== 'local' || c.district === district)
-      .sort((a, b) => rank[a.scope] - rank[b.scope] || +b.created_at - +a.created_at).slice(0, 30);
+      .sort((a, b) => fresh(b) - fresh(a)).slice(0, 100);
     const myRings = rings.filter(r => r.scope !== 'local' || r.district === district)
       .sort((a, b) => Number(b.scope === 'local') - Number(a.scope === 'local') || b.heat - a.heat).slice(0, 8);
     for (const lang of ['ta', 'en'] as const) {

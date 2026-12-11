@@ -1,7 +1,7 @@
 // Every minute: read each outlet's feed, store new articles, attach each to a story.
 import { XMLParser } from 'fast-xml-parser';
 import { q, toVector } from '../lib/db.js';
-import { embed } from '../lib/ai.js';
+import { embedMany, pool } from '../lib/ai.js';
 
 type Outlet = { id: string; feed_url: string; scope: string; district: string | null };
 type Item = { title?: string; link?: string; description?: string; pubDate?: string; [k: string]: unknown };
@@ -11,30 +11,48 @@ const SAME_STORY = 0.18; // cosine distance; tune on real data
 
 export async function gather() {
   const outlets = await q<Outlet>(`select id, feed_url, scope, district from outlets where active`);
-  let added = 0;
-  for (const o of outlets) {
+  const perFeed = Number(process.env.ITEMS_PER_FEED ?? 15);
+
+  // 1. Read every feed at once.
+  const fetched = await pool(outlets, 12, async o => {
     try {
       const xml = await (await fetch(o.feed_url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'Mozilla/5.0 (news-deck)' } })).text();
       const items: Item[] = [parser.parse(xml)?.rss?.channel?.item ?? []].flat();
-      for (const it of items.slice(0, Number(process.env.ITEMS_PER_FEED ?? 15))) {
-        if (!it.link || !it.title) continue;
-        const exists = await q(`select 1 from articles where url = $1`, [it.link]);
-        if (exists.length) continue;
-        const body = stripHtml(String(it.description ?? ''));
-        const image = feedImage(it) ?? await pageImage(it.link);
-        const vec = await embed(`${it.title}\n${body}`);
-        await new Promise(r => setTimeout(r, 250)); // stay under the free tier's per-minute limit
-        const [a] = await q<{ id: string }>(
-          `insert into articles (outlet_id, url, title, body, image_url, published_at, embedding)
-           values ($1,$2,$3,$4,$5,$6,$7) returning id`,
-          [o.id, it.link, it.title, body, image, it.pubDate ? new Date(it.pubDate) : new Date(), toVector(vec)],
-        );
-        await attachToStory(a.id, vec, o);
-        added++;
-      }
       await q(`update outlets set last_polled = now() where id = $1`, [o.id]);
+      return items.slice(0, perFeed).filter(it => it.link && it.title).map(it => ({ o, it }));
     } catch (err) {
       console.warn(`gather failed for ${o.feed_url}:`, (err as Error).message);
+      return [];
+    }
+  });
+
+  // 2. Keep only articles we haven't stored yet.
+  const all = fetched.flat();
+  const known = new Set((await q<{ url: string }>(`select url from articles where url = any($1)`, [all.map(x => x.it.link!)])).map(r => r.url));
+  const seen = new Set<string>();
+  const fresh = all.filter(x => !known.has(x.it.link!) && !seen.has(x.it.link!) && seen.add(x.it.link!));
+  if (!fresh.length) return { added: 0 };
+
+  // 3. Embed in batches and find photos in parallel.
+  const bodies = fresh.map(x => stripHtml(String(x.it.description ?? '')));
+  const vecs = await embedMany(fresh.map((x, i) => `${x.it.title}\n${bodies[i]}`));
+  const images = await pool(fresh, 10, async x => feedImage(x.it) ?? await pageImage(x.it.link!));
+
+  // 4. Store and cluster, oldest first so stories grow in order.
+  let added = 0;
+  for (let i = 0; i < fresh.length; i++) {
+    const { o, it } = fresh[i];
+    try {
+      const [a] = await q<{ id: string }>(
+        `insert into articles (outlet_id, url, title, body, image_url, published_at, embedding)
+         values ($1,$2,$3,$4,$5,$6,$7) on conflict (url) do nothing returning id`,
+        [o.id, it.link, it.title, bodies[i], images[i], it.pubDate ? new Date(it.pubDate) : new Date(), toVector(vecs[i])],
+      );
+      if (!a) continue;
+      await attachToStory(a.id, vecs[i], o);
+      added++;
+    } catch (err) {
+      console.warn(`store failed for ${it.link}:`, (err as Error).message);
     }
   }
   return { added };

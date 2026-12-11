@@ -1,6 +1,6 @@
 // Hourly (and when a story changes): write, check and publish cards for stories that need it.
 import { q } from '../lib/db.js';
-import { writeCard, checkCard } from '../lib/ai.js';
+import { writeCard, checkCard, pool } from '../lib/ai.js';
 import { config } from '../lib/config.js';
 
 
@@ -22,7 +22,8 @@ export async function edition() {
     order by (s.status = 'live') desc, s.heat desc limit $2`, [config.MIN_SOURCES, config.MAX_WRITES_PER_TICK]);
 
   const out = { live: 0, editor: 0, rejected: 0 };
-  for (const { id } of stories) {
+  // A few stories at a time: each needs two AI calls, and the models allow several in parallel.
+  await pool(stories, Number(process.env.WRITE_CONCURRENCY ?? 4), async ({ id }) => {
     const reports = await q<{ article_id: string; outlet: string; title: string; body: string; image_url: string | null }>(`
       select a.id as article_id, o.name as outlet, a.title, coalesce(a.body,'') as body, a.image_url
       from articles a join outlets o on o.id = a.outlet_id
@@ -34,7 +35,7 @@ export async function edition() {
       check = await checkCard(draft, reports);
     } catch (err) {
       console.warn(`write failed for story ${id}:`, (err as Error).message.slice(0, 200));
-      continue; // try again next tick
+      return; // try again next tick
     }
     const outlets = new Set(reports.map(r => r.outlet)).size;
     const passed = (outlets >= 2 ? check.facts_two_sources : check.facts_supported) && check.quotes_match;
@@ -65,6 +66,6 @@ export async function edition() {
     }
     else if (status === 'needs_editor') out.editor++;
     else out.rejected++;
-  }
+  });
   return out;
 }
