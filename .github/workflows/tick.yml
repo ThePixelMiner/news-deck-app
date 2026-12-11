@@ -1,10 +1,9 @@
 name: Tick
 # One full cycle: gather reports, write + check cards, score heat, publish the feed to R2.
-# Runs every hour (about 3-4 min each, inside the free minutes), and by hand from the Actions tab.
+# MOVED: the pipeline now runs from the public repo ThePixelMiner/news-deck-pipeline (every 15 min).
+# This copy is manual-only. Runs every hour (about 3-4 min each, inside the free minutes), and by hand from the Actions tab.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '7 * * * *'   # hourly; private repos get 2,000 free Actions minutes a month
 permissions:
   contents: read
 concurrency:
