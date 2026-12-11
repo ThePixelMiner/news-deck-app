@@ -69,12 +69,7 @@ class CardFace extends StatelessWidget {
       );
 
   Widget _photo() => Stack(fit: StackFit.expand, children: [
-        card.imageUrl != null
-            ? Image.network(card.imageUrl!, fit: BoxFit.cover,
-                // outlets' image servers don't allow cross-site reads, so on web show them as plain <img>
-                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                errorBuilder: (_, __, ___) => ShapeCover(card.scope))
-            : ShapeCover(card.scope),
+        CardPhoto(card.imageUrl, card.scope),
         const DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -85,8 +80,11 @@ class CardFace extends StatelessWidget {
         Positioned(left: 20, right: 20, bottom: 20, child: _text(Colors.white)),
       ]);
 
-  Widget _number() => Container(
-        color: Brand.scope(card.scope),
+  // Number card: the photo sits behind a strong wash of the scope colour, so the figure still leads.
+  Widget _number() => Stack(fit: StackFit.expand, children: [
+        CardPhoto(card.imageUrl, card.scope),
+        ColoredBox(color: Brand.scope(card.scope).withValues(alpha: card.imageUrl == null ? 1 : .84)),
+        Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ScopeBadge(card.scope, district: district),
@@ -99,10 +97,14 @@ class CardFace extends StatelessWidget {
           const SizedBox(height: 8),
           Text(meta, style: TextStyle(fontSize: 13, color: Brand.onScope(card.scope).withValues(alpha: .8))),
         ]),
-      );
+      ),
+      ]);
 
-  Widget _sides() => Container(
-        color: Brand.ink,
+  // Two-sides card: photo behind a dark ink wash.
+  Widget _sides() => Stack(fit: StackFit.expand, children: [
+        CardPhoto(card.imageUrl, 'pol'),
+        ColoredBox(color: Brand.ink.withValues(alpha: card.imageUrl == null ? 1 : .86)),
+        Padding(
         padding: const EdgeInsets.fromLTRB(14, 20, 14, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: _text(Colors.white, badge: 'pol')),
@@ -129,7 +131,8 @@ class CardFace extends StatelessWidget {
               ]), style: const TextStyle(color: Colors.white, fontSize: 13.5)),
             ),
         ]),
-      );
+      ),
+      ]);
 
   Widget _side(String label, String? text, Color bg, Color fg) => Container(
         color: bg,
@@ -148,6 +151,21 @@ class CardFace extends StatelessWidget {
         const SizedBox(height: 8),
         Text(meta, style: TextStyle(fontSize: 13, color: color.withValues(alpha: .8))),
       ]);
+}
+
+/// The outlet's photo, or the scope shape when there is none or it fails to load.
+class CardPhoto extends StatelessWidget {
+  const CardPhoto(this.url, this.scope, {super.key});
+  final String? url;
+  final String scope;
+
+  @override
+  Widget build(BuildContext context) => url == null
+      ? ShapeCover(scope)
+      : Image.network(url!, fit: BoxFit.cover,
+          // outlets' image servers don't allow cross-site reads, so on web show them as plain <img>
+          webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+          errorBuilder: (_, __, ___) => ShapeCover(scope));
 }
 
 /// Cover used when there is no licensed photo: the scope's shape, large, on ink.

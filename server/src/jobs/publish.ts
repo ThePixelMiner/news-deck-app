@@ -30,7 +30,8 @@ export async function publish() {
     where s.status = 'live'
     order by c.story_id, c.version desc`);
   const rings = await q(`
-    select r.id, r.story_id, r.label, r.slides, s.scope, s.district, s.topic, s.heat
+    select r.id, r.story_id, r.label, r.slides, s.scope, s.district, s.topic, s.heat,
+      (select c.image_url from cards c where c.story_id = r.story_id order by c.version desc limit 1) as image_url
     from rings r join stories s on s.id = r.story_id
     where r.expires_at > now() and s.status = 'live'`);
 

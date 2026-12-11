@@ -64,7 +64,7 @@ class _RingViewerState extends State<RingViewer> with SingleTickerProviderStateM
         },
         onTapUp: (d) => d.localPosition.dx < MediaQuery.sizeOf(context).width * .35 ? _back() : _next(),
         child: Stack(fit: StackFit.expand, children: [
-          ShapeCover(r.badge),
+          CardPhoto(r.imageUrl, r.badge),
           const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.4, .8], colors: [Colors.transparent, Color(0xE0000000)]))),
           SafeArea(
             child: Padding(

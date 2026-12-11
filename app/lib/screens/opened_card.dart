@@ -22,19 +22,26 @@ class OpenedCard extends StatelessWidget {
             final cov = (d['coverage'] as Map).cast<String, int>();
             final sources = (d['sources'] as List).cast<Map<String, dynamic>>();
             final checks = (c['checks'] ?? {}) as Map;
-            return NotificationListener<OverscrollNotification>(
+            var closing = false;
+            return NotificationListener<ScrollUpdateNotification>(
+              // Pull down past the top to close and go back to the deck.
               onNotification: (n) {
-                if (n.overscroll < -12 && n.metrics.pixels <= 0) Navigator.of(context).maybePop();
+                if (!closing && n.dragDetails != null && n.metrics.pixels < -70) {
+                  closing = true;
+                  Navigator.of(context).maybePop();
+                }
                 return false;
               },
-              child: CustomScrollView(slivers: [
+              child: CustomScrollView(
+                  physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                  slivers: [
                 SliverAppBar(
                   expandedHeight: 250,
                   pinned: true,
                   backgroundColor: Brand.paper,
                   automaticallyImplyLeading: false,
                   actions: [IconButton.filled(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), style: IconButton.styleFrom(backgroundColor: Brand.paper, foregroundColor: Brand.ink))],
-                  flexibleSpace: FlexibleSpaceBar(background: c['image_url'] != null ? Image.network(c['image_url'], fit: BoxFit.cover, webHtmlElementStrategy: WebHtmlElementStrategy.fallback, errorBuilder: (_, __, ___) => ShapeCover(c['scope'])) : ShapeCover(c['scope'])),
+                  flexibleSpace: FlexibleSpaceBar(background: CardPhoto(c['image_url'], c['scope'])),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),

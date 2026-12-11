@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
+import '../location.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/card_deck.dart';
@@ -17,9 +18,44 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String district = 'Madurai'; // set in onboarding
+  String district = 'Chennai';
   bool tamil = true;
-  late Future<(List<Ring>, List<DeckCard>)> load = _load();
+  late Future<(List<Ring>, List<DeckCard>)> load = _start();
+
+  // First launch: use the phone's location to pick the district; if refused or far away, ask.
+  Future<(List<Ring>, List<DeckCard>)> _start() async {
+    final d = await savedOrNearestDistrict();
+    if (d != null) {
+      district = d;
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pickDistrict());
+    }
+    return _load();
+  }
+
+  Future<void> _pickDistrict() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Brand.paper,
+      builder: (_) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(padding: EdgeInsets.all(18), child: Text('Your district', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+          for (final d in districts.keys)
+            ListTile(
+              title: Text(d),
+              trailing: d == district ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, d),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null || picked == district) return;
+    await saveDistrict(picked);
+    setState(() {
+      district = picked;
+      load = _load();
+    });
+  }
   final seen = <String>{};
 
   Future<(List<Ring>, List<DeckCard>)> _load() async {
@@ -67,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const Text('Name pending', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
           const Spacer(),
           OutlinedButton.icon(
-            onPressed: () {}, // district picker: next build
+            onPressed: _pickDistrict,
             icon: CustomPaint(size: const Size(13, 13), painter: ScopeShape('local')),
             label: Text(district),
             style: OutlinedButton.styleFrom(foregroundColor: Brand.ink, side: const BorderSide(color: Brand.ink, width: 1.5)),
@@ -118,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: 58,
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: outline, width: 3)),
-                  child: ClipOval(child: ShapeCover(r.badge)),
+                  child: ClipOval(child: CardPhoto(r.imageUrl, r.badge)),
                 ),
                 const SizedBox(height: 5),
                 Text(r.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
