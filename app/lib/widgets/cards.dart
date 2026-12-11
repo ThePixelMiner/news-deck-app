@@ -4,8 +4,9 @@ import '../theme.dart';
 
 /// Small pill with the scope's shape: red dot, yellow half-sun, violet square, blue ring, ink/white halves.
 class ScopeBadge extends StatelessWidget {
-  const ScopeBadge(this.scope, {super.key, this.district = ''});
+  const ScopeBadge(this.scope, {super.key, this.district = '', this.tamil = false});
   final String scope, district;
+  final bool tamil;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -15,7 +16,7 @@ class ScopeBadge extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           CustomPaint(size: const Size(13, 13), painter: ScopeShape(scope)),
           const SizedBox(width: 7),
-          Text(scopeName(scope, district: district),
+          Text(scopeName(scope, district: district, tamil: tamil),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Brand.ink)),
         ]),
       );
@@ -56,6 +57,12 @@ class CardFace extends StatelessWidget {
   final String district;
   final bool tamil;
 
+  // Long headlines (Tamil runs long) step down in size so they never crowd the card.
+  double _size(double base) {
+    final n = card.headline.length;
+    return n > 90 ? base * .72 : n > 65 ? base * .82 : n > 45 ? base * .92 : base;
+  }
+
   String get meta => [
         if (card.outlet != null) card.outlet!.split(':').first,
         _ago(card.createdAt),
@@ -91,13 +98,13 @@ class CardFace extends StatelessWidget {
         Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ScopeBadge(card.scope, district: district),
+          ScopeBadge(card.scope, district: district, tamil: tamil),
           const Spacer(),
           FittedBox(
               child: Text(card.bigNumber ?? '',
                   style: Brand.headline(118, color: Brand.onScope(card.scope)).copyWith(height: .95))),
           const SizedBox(height: 8),
-          Text(card.headline, style: Brand.headline(30, color: Brand.onScope(card.scope), tamil: tamil)),
+          Text(card.headline, maxLines: 4, overflow: TextOverflow.ellipsis, style: Brand.headline(_size(26), color: Brand.onScope(card.scope), tamil: tamil)),
           const SizedBox(height: 8),
           Text(meta, style: TextStyle(fontSize: 13, color: Brand.onScope(card.scope).withValues(alpha: .8))),
         ]),
@@ -149,9 +156,9 @@ class CardFace extends StatelessWidget {
       );
 
   Widget _text(Color color, {String? badge}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ScopeBadge(badge ?? card.scope, district: district),
+        ScopeBadge(badge ?? card.scope, district: district, tamil: tamil),
         const SizedBox(height: 10),
-        Text(card.headline, style: Brand.headline(34, color: color, tamil: tamil)),
+        Text(card.headline, maxLines: 5, overflow: TextOverflow.ellipsis, style: Brand.headline(_size(34), color: color, tamil: tamil)),
         const SizedBox(height: 8),
         Text(meta, style: TextStyle(fontSize: 13, color: color.withValues(alpha: .8))),
       ]);

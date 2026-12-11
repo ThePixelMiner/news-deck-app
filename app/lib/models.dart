@@ -42,10 +42,10 @@ class Ring {
   String get badge => topic == 'politics' ? 'pol' : scope;
 }
 
-String scopeName(String s, {String district = ''}) => switch (s) {
+String scopeName(String s, {String district = '', bool tamil = false}) => switch (s) {
       'local' => district,
-      'tn' => 'Tamil Nadu',
-      'india' => 'India',
-      'world' => 'World',
-      _ => 'Politics',
+      'tn' => tamil ? 'தமிழ்நாடு' : 'Tamil Nadu',
+      'india' => tamil ? 'இந்தியா' : 'India',
+      'world' => tamil ? 'உலகம்' : 'World',
+      _ => tamil ? 'அரசியல்' : 'Politics',
     };

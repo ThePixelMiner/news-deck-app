@@ -74,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       backgroundColor: Brand.paper,
       builder: (_) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(padding: EdgeInsets.all(18), child: Text('Your district', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+          Padding(padding: const EdgeInsets.all(18), child: Text(t('Your district', 'உங்கள் மாவட்டம்'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
           for (final d in districts.keys)
             ListTile(
               title: Text(d),
@@ -135,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 if (!loading) _chips(all),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
                     child: loading
                         ? const DeckSkeleton()
                         : CardDeck(
@@ -203,14 +203,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // "Good evening, Chennai" + how much is new + a bar that fills as you read.
   Widget _edition(List<DeckCard> all, List<DeckCard> cards, bool loading) {
     final h = DateTime.now().hour;
-    final greet = h < 12 ? t('Good morning', 'காலை வணக்கம்') : h < 17 ? t('Good afternoon', 'மதிய வணக்கம்') : t('Good evening', 'மாலை வணக்கம்');
+    final greet = h >= 5 && h < 12
+        ? t('Good morning', 'காலை வணக்கம்')
+        : h >= 12 && h < 17
+            ? t('Good afternoon', 'மதிய வணக்கம்')
+            : h >= 17 && h < 22
+                ? t('Good evening', 'மாலை வணக்கம்')
+                : t('Tonight in', 'இன்றிரவு');
     final today = all.where((c) => DateTime.now().difference(c.createdAt).inHours < 24).length;
     final mins = (cards.length * 12 / 60).ceil().clamp(1, 99);
     final progress = cards.isEmpty ? 0.0 : (read / cards.length).clamp(0.0, 1.0);
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('$greet, $district', style: Brand.headline(26, tamil: tamil)),
+        Text(greet.endsWith('in') || greet == 'இன்றிரவு' ? '$greet $district' : '$greet, $district', style: Brand.headline(26, tamil: tamil)),
         const SizedBox(height: 4),
         Text(
           loading ? t("Getting today's news…", 'இன்றைய செய்திகள் வருகின்றன…') : t('$today new today · about $mins min to catch up', 'இன்று $today புதியவை · சுமார் $mins நிமிடம்'),

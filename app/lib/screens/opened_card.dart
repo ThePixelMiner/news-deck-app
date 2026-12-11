@@ -59,7 +59,7 @@ class OpenedCard extends StatelessWidget {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
                   sliver: SliverList.list(children: [
-                    Align(alignment: Alignment.centerLeft, child: ScopeBadge(c['scope'], district: district)),
+                    Align(alignment: Alignment.centerLeft, child: ScopeBadge(c['scope'], district: district, tamil: tamil)),
                     const SizedBox(height: 10),
                     Text(tamil ? c['headline_ta'] : c['headline_en'], style: Brand.headline(32, tamil: tamil)),
                     const SizedBox(height: 10),
