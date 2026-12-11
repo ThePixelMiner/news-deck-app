@@ -58,9 +58,12 @@ class OpenedCard extends StatelessWidget {
                         ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text(s['name']), subtitle: Text(s['kind'])),
                     ])),
                     _section('How this was made', Text(
-                      'Written by AI from ${sources.length} reports, then checked: '
-                      '${checks['facts_two_sources'] == true ? 'every fact is in at least two sources' : 'facts checked'}, '
-                      '${checks['quotes_match'] == true ? 'quotes match the originals' : 'quotes checked'}. '
+                      (sources.map((s) => s['name']).toSet().length < 2
+                          ? 'Written by AI from one report, then checked against it. Only one outlet has reported this so far; '
+                            'the card is rewritten when a second outlet confirms it. '
+                          : 'Written by AI from ${sources.length} reports, then checked: '
+                            '${checks['facts_two_sources'] == true ? 'every fact is in at least two sources' : 'facts checked'}. ') +
+                      '${checks['quotes_match'] == true ? 'Quotes match the originals' : 'Quotes checked'}. '
                       '${c['approved_by'] != null ? 'Approved by an editor.' : 'No editor needed for this one.'}',
                       style: const TextStyle(color: Brand.mute, fontSize: 13.5),
                     )),

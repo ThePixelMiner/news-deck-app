@@ -3,14 +3,23 @@ import { q } from '../lib/db.js';
 import { writeCard, checkCard } from '../lib/ai.js';
 import { config } from '../lib/config.js';
 
-const MIN_SOURCES = 2;
 
 export async function edition() {
   const stories = await q<{ id: string }>(`
     select s.id from stories s
-    where s.status = 'gathering'
-      and (select count(distinct outlet_id) from articles where story_id = s.id) >= $1
-    order by s.heat desc limit $2`, [MIN_SOURCES, config.MAX_WRITES_PER_TICK]);
+    where (
+        -- new story with enough outlets
+        (s.status = 'gathering'
+          and (select count(distinct outlet_id) from articles where story_id = s.id) >= $1
+          and (select max(published_at) from articles where story_id = s.id) > now() - interval '36 hours')
+        -- live single-source card that now has a second outlet: rewrite it as a 2-source card
+        or (s.status = 'live'
+          and (select count(distinct outlet_id) from articles where story_id = s.id) >= 2
+          and (select count(distinct a.outlet_id) from cards c join card_sources cs on cs.card_id = c.id
+               join articles a on a.id = cs.article_id
+               where c.story_id = s.id and c.version = (select max(version) from cards where story_id = s.id)) < 2)
+      )
+    order by (s.status = 'live') desc, s.heat desc limit $2`, [config.MIN_SOURCES, config.MAX_WRITES_PER_TICK]);
 
   const out = { live: 0, editor: 0, rejected: 0 };
   for (const { id } of stories) {
@@ -27,8 +36,10 @@ export async function edition() {
       console.warn(`write failed for story ${id}:`, (err as Error).message.slice(0, 200));
       continue; // try again next tick
     }
-    const passed = check.facts_two_sources && check.quotes_match;
-    const needsEditor = draft.risk !== null || draft.style === 'sides';
+    const outlets = new Set(reports.map(r => r.outlet)).size;
+    const passed = (outlets >= 2 ? check.facts_two_sources : check.facts_supported) && check.quotes_match;
+    // single-source politics or risky stories always go to an editor
+    const needsEditor = draft.risk !== null || draft.style === 'sides' || (outlets < 2 && draft.topic === 'politics');
     const status = !passed ? 'rejected' : needsEditor ? 'needs_editor' : 'live';
 
     const [prev] = await q<{ v: number }>(`select coalesce(max(version),0) as v from cards where story_id = $1`, [id]);

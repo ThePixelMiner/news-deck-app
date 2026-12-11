@@ -32,9 +32,11 @@ export type Draft = z.infer<typeof Draft>;
 
 const PROMPT_VERSION = 'write-v1';
 
-const RULES = `You write one news card for a Tamil Nadu news app from the reports given.
+const RULES = (n: number) => `You write one news card for a Tamil Nadu news app from the reports given.
 Rules:
-- Use only facts that appear in at least two of the reports. If a fact is in one report only, leave it out.
+${n >= 2
+  ? '- Use only facts that appear in at least two of the reports. If a fact is in one report only, leave it out.'
+  : '- There is only one report. Use only facts stated plainly in it; leave out anything it attributes to unnamed sources or speculates about.'}
 - Quote people only with words that appear exactly in a report.
 - Headline: plain, under 12 words, no clickbait, no question unless it is a real policy question.
 - Summary: about 60 words, what happened, who it affects, what happens next.
@@ -101,19 +103,20 @@ async function generateJson(prompt: string, temperature: number, schema: z.ZodTy
 
 export async function writeCard(reports: { outlet: string; title: string; body: string }[]): Promise<{ draft: Draft; promptVersion: string }> {
   const text = reports.map((r, i) => `REPORT ${i + 1} (${r.outlet})\n${r.title}\n${r.body}`).join('\n\n');
-  const draft = Draft.parse(await generateJson(`${RULES}\n\n${text}`, 0.2, Draft));
+  const draft = Draft.parse(await generateJson(`${RULES(new Set(reports.map(r => r.outlet)).size)}\n\n${text}`, 0.2, Draft));
   return { draft, promptVersion: PROMPT_VERSION };
 }
 
 // Second pass: a separate call checks the draft against the reports.
 export const Check = z.object({
   facts_two_sources: z.boolean(),
+  facts_supported: z.boolean(),
   quotes_match: z.boolean(),
   problems: z.array(z.string()),
 });
 
 export async function checkCard(draft: Draft, reports: { outlet: string; title: string; body: string }[]) {
   const text = reports.map((r, i) => `REPORT ${i + 1} (${r.outlet})\n${r.title}\n${r.body}`).join('\n\n');
-  return Check.parse(await generateJson(`Check this news card against the reports. List every claim not supported by at least two reports and every quote that does not match a report word for word. \n\nCARD\n${JSON.stringify(draft)}\n\n${text}`, 0, Check));
+  return Check.parse(await generateJson(`Check this news card against the reports. facts_supported: every claim is stated in at least one report. facts_two_sources: every claim is stated in at least two different reports (false if there is only one report). List every unsupported claim and every quote that does not match a report word for word. \n\nCARD\n${JSON.stringify(draft)}\n\n${text}`, 0, Check));
 }
 
