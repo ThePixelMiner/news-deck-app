@@ -2,10 +2,10 @@ import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { config } from './config.js';
 
-const ai = new GoogleGenAI({ vertexai: true, project: config.GCP_PROJECT, location: config.GCP_LOCATION });
+const ai = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY });
 
 export async function embed(text: string): Promise<number[]> {
-  const res = await ai.models.embedContent({ model: config.EMBED_MODEL, contents: text.slice(0, 8000) });
+  const res = await ai.models.embedContent({ model: config.EMBED_MODEL, contents: text.slice(0, 8000), config: { outputDimensionality: 768 } });
   const values = res.embeddings?.[0]?.values;
   if (!values) throw new Error('no embedding returned');
   return values;

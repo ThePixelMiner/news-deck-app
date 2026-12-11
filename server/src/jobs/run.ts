@@ -1,11 +1,21 @@
-// Entry point for Cloud Run jobs: `node dist/jobs/run.js gather|heat|edition`.
+// Entry point for the one scheduled job: `node dist/jobs/run.js tick` every 15 minutes.
+// A tick gathers new reports, writes and checks cards for stories that need it, scores heat, and publishes.
 import { gather } from './gather.js';
 import { heat } from './heat.js';
 import { edition } from './edition.js';
+import { publish } from './publish.js';
 import { pool } from '../lib/db.js';
 
-const jobs = { gather, heat, edition } as const;
-const name = process.argv[2] as keyof typeof jobs;
+async function tick() {
+  const g = await gather();
+  const e = await edition();
+  const h = await heat();
+  const p = await publish();
+  return { ...g, ...e, ...h, ...p };
+}
+
+const jobs = { tick, gather, heat, edition, publish } as const;
+const name = (process.argv[2] ?? 'tick') as keyof typeof jobs;
 
 if (!jobs[name]) { console.error(`unknown job: ${name}`); process.exit(2); }
 const started = Date.now();

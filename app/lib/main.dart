@@ -3,7 +3,7 @@ import 'api.dart';
 import 'theme.dart';
 import 'screens/home.dart';
 
-const apiBase = String.fromEnvironment('API_BASE', defaultValue: 'http://10.0.2.2:8080');
+const feedBase = String.fromEnvironment('FEED_BASE', defaultValue: 'http://10.0.2.2:8787');
 
 void main() => runApp(const NewsDeckApp());
 
@@ -15,6 +15,6 @@ class NewsDeckApp extends StatelessWidget {
         title: 'News',
         debugShowCheckedModeBanner: false,
         theme: Brand.theme(),
-        home: HomeScreen(api: Api(apiBase)),
+        home: HomeScreen(api: Api(feedBase)),
       );
 }

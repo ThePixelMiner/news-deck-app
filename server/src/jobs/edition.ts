@@ -2,6 +2,7 @@
 import { q } from '../lib/db.js';
 import { writeCard, checkCard } from '../lib/ai.js';
 import { maybePush } from './push.js';
+import { config } from '../lib/config.js';
 
 const MIN_SOURCES = 2;
 
@@ -10,7 +11,7 @@ export async function edition() {
     select s.id from stories s
     where s.status = 'gathering'
       and (select count(distinct outlet_id) from articles where story_id = s.id) >= $1
-    order by s.heat desc limit 40`, [MIN_SOURCES]);
+    order by s.heat desc limit $2`, [MIN_SOURCES, config.MAX_WRITES_PER_TICK]);
 
   const out = { live: 0, editor: 0, rejected: 0 };
   for (const { id } of stories) {

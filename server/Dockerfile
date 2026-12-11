@@ -12,5 +12,5 @@ ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
-# API by default; jobs run the same image with: node dist/jobs/run.js <gather|heat|edition>
-CMD ["node", "dist/api/server.js"]
+# One Cloud Run job, triggered every 15 minutes by Cloud Scheduler.
+CMD ["node", "dist/jobs/run.js", "tick"]
