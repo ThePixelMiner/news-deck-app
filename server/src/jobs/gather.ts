@@ -4,7 +4,7 @@ import { q, toVector } from '../lib/db.js';
 import { embed } from '../lib/ai.js';
 
 type Outlet = { id: string; feed_url: string; scope: string; district: string | null };
-type Item = { title?: string; link?: string; description?: string; pubDate?: string; enclosure?: { '@_url'?: string } };
+type Item = { title?: string; link?: string; description?: string; pubDate?: string; [k: string]: unknown };
 
 const parser = new XMLParser({ ignoreAttributes: false });
 const SAME_STORY = 0.18; // cosine distance; tune on real data
@@ -20,13 +20,14 @@ export async function gather() {
         if (!it.link || !it.title) continue;
         const exists = await q(`select 1 from articles where url = $1`, [it.link]);
         if (exists.length) continue;
-        const body = stripHtml(it.description ?? '');
+        const body = stripHtml(String(it.description ?? ''));
+        const image = feedImage(it) ?? await pageImage(it.link);
         const vec = await embed(`${it.title}\n${body}`);
         await new Promise(r => setTimeout(r, 250)); // stay under the free tier's per-minute limit
         const [a] = await q<{ id: string }>(
           `insert into articles (outlet_id, url, title, body, image_url, published_at, embedding)
            values ($1,$2,$3,$4,$5,$6,$7) returning id`,
-          [o.id, it.link, it.title, body, it.enclosure?.['@_url'] ?? null, it.pubDate ? new Date(it.pubDate) : new Date(), toVector(vec)],
+          [o.id, it.link, it.title, body, image, it.pubDate ? new Date(it.pubDate) : new Date(), toVector(vec)],
         );
         await attachToStory(a.id, vec, o);
         added++;
@@ -37,6 +38,28 @@ export async function gather() {
     }
   }
   return { added };
+}
+
+// The outlet's own preview photo: from the feed item if it carries one, else the article page's og:image.
+function feedImage(it: Item): string | null {
+  for (const k of ['media:content', 'media:thumbnail', 'enclosure', 'image']) {
+    for (const v of [it[k]].flat()) {
+      const url = typeof v === 'string' ? v : (v as Record<string, unknown> | undefined)?.['@_url'];
+      if (typeof url === 'string' && /^https?:/.test(url)) return url;
+    }
+  }
+  const m = String(it.description ?? '').match(/<img[^>]+src=["']([^"']+)/i);
+  return m?.[1]?.startsWith('http') ? m[1] : null;
+}
+
+async function pageImage(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5_000), headers: { 'User-Agent': 'Mozilla/5.0 (news-deck)' } });
+    const html = (await res.text()).slice(0, 200_000);
+    const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i)
+      ?? html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+    return m?.[1]?.startsWith('http') ? m[1].replace(/&amp;/g, '&') : null;
+  } catch { return null; }
 }
 
 async function attachToStory(articleId: string, vec: number[], o: Outlet) {
@@ -67,3 +90,24 @@ async function attachToStory(articleId: string, vec: number[], o: Outlet) {
 }
 
 const stripHtml = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Live cards without a photo: try the source articles' preview photos (a few per tick).
+export async function backfillImages() {
+  const cards = await q<{ id: string }>(`
+    select c.id from cards c join stories s on s.id = c.story_id
+    where s.status = 'live' and c.image_url is null order by c.created_at desc limit 40`);
+  let images = 0;
+  for (const c of cards) {
+    const srcs = await q<{ id: string; url: string; image_url: string | null }>(`
+      select a.id, a.url, a.image_url from card_sources cs join articles a on a.id = cs.article_id
+      where cs.card_id = $1 order by a.published_at desc limit 3`, [c.id]);
+    let img = srcs.find(s => s.image_url)?.image_url ?? null;
+    for (const s of srcs) {
+      if (img) break;
+      img = await pageImage(s.url);
+      if (img) await q(`update articles set image_url = $2 where id = $1`, [s.id, img]);
+    }
+    if (img) { await q(`update cards set image_url = $2 where id = $1`, [c.id, img]); images++; }
+  }
+  return { images };
+}
