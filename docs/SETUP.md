@@ -3,6 +3,13 @@
 What has been set up for the news deck app, in order, and how to check it. Keys live only in
 GitHub repo secrets (Settings > Secrets and variables > Actions); never in code or chat.
 
+> **12 Dec 2026: the pipeline moved.** It now lives in the public repo
+> [ThePixelMiner/news-deck-pipeline](https://github.com/ThePixelMiner/news-deck-pipeline) (free unlimited run
+> time) and runs every 15 minutes there, with its own copy of the 5 secrets. The `server/` and `db/` folders
+> and the Tick/Migrate workflows in this private repo are an old copy, kept manual-only; change the pipeline
+> in the public repo. Story matching (embeddings) now runs on the runner with LaBSE: Gemini's free tier
+> allows only 1,000 embeddings a day. Writing stays on Gemini, 12 stories per run.
+
 ## Services
 
 | # | Service | What it holds | Secret names | Status (11 Dec 2026) |
