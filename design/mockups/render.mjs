@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'node:fs';
 const base = 'https://pub-6dbafb5f5bff48f6bd3ebb4ae13164e5.r2.dev';
 const deck = await (await fetch(`${base}/feed/chennai/en/deck.json`)).json();
-const pick = deck.cards.filter(c => c.image_url && !/og-image|logo|emblem/i.test(c.image_url)).slice(0, 12);
+const pick = deck.cards.filter(c => c.image_url && !/og-image|logo|emblem/i.test(c.image_url) && !/no common|not available|unrelated/i.test(c.headline)).slice(0, 12);
 const data = [];
 for (const c of pick) {
   let summary = '';
