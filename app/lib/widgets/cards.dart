@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'video_player.dart';
@@ -402,11 +404,18 @@ class CardPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => url == null
       ? ShapeCover(scope)
-      : Image.network(url!, fit: BoxFit.cover,
+      : kIsWeb
           // outlets' image servers don't allow cross-site reads, so on web show them as plain <img>
-          webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-          errorBuilder: (_, __, ___) => ShapeCover(scope));
+          ? Image.network(url!, fit: BoxFit.cover, webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+              errorBuilder: (_, __, ___) => ShapeCover(scope))
+          // on the phone, photos are kept on disk: instant next time, and they still show offline
+          : CachedNetworkImage(imageUrl: url!, fit: BoxFit.cover, fadeInDuration: const Duration(milliseconds: 150),
+              placeholder: (_, __) => const ColoredBox(color: Color(0xFF2A2A2A)),
+              errorWidget: (_, __, ___) => ShapeCover(scope));
 }
+
+/// The same photo source the cards use, for preloading the next few.
+ImageProvider photoProvider(String url) => kIsWeb ? NetworkImage(url) : CachedNetworkImageProvider(url);
 
 /// Cover used when there is no licensed photo: the scope's shape, large, on ink.
 class ShapeCover extends StatelessWidget {

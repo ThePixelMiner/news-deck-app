@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
@@ -27,6 +28,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   DateTime loadedAt = DateTime.now();
   Map<String, DeckCard> byId = {};
   Set<String> saved = {};
+  // Instant and offline: the edition kept on the phone shows first; the network copy follows.
+  bool offline = false;
+  DateTime? editionAt;
+  (List<Ring>, List<DeckCard>)? pending; // a newer edition that arrived while you were reading
+  int pendingNew = 0;
   late Future<(List<Ring>, List<DeckCard>)> load = _load();
   final seen = <String>{};
 
@@ -57,10 +63,77 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<(List<Ring>, List<DeckCard>)> _load() async {
     loadedAt = DateTime.now();
+    pending = null;
+    pendingNew = 0;
     final lang = tamil ? 'ta' : 'en';
-    final r = await Future.wait([widget.api.rings(district, lang), widget.api.deck(district, lang)]);
-    byId = {for (final c in r[1] as List<DeckCard>) c.id: c};
+    final kept = await widget.api.cachedEdition(district, lang);
+    if (kept != null) {
+      // Show what's on the phone straight away, then refresh quietly.
+      editionAt = kept.$3;
+      unawaited(_refresh(district, lang, kept.$2));
+      return _use((kept.$1, kept.$2));
+    }
+    final fresh = await _fetch(district, lang);
+    offline = false;
+    editionAt = DateTime.now();
+    return _use(fresh);
+  }
+
+  Future<(List<Ring>, List<DeckCard>)> _fetch(String d, String lang) async {
+    final r = await Future.wait([widget.api.rings(d, lang), widget.api.deck(d, lang)]);
     return (r[0] as List<Ring>, r[1] as List<DeckCard>);
+  }
+
+  (List<Ring>, List<DeckCard>) _use((List<Ring>, List<DeckCard>) e) {
+    byId = {for (final c in e.$2) c.id: c};
+    _prefetch(e.$2, 0);
+    return e;
+  }
+
+  Future<void> _refresh(String d, String lang, List<DeckCard> shown) async {
+    try {
+      final fresh = await _fetch(d, lang);
+      if (!mounted || d != district || lang != (tamil ? 'ta' : 'en')) return;
+      final ids = shown.map((c) => c.id).toSet();
+      final newCount = fresh.$2.where((c) => !ids.contains(c.id)).length;
+      setState(() {
+        offline = false;
+        editionAt = DateTime.now();
+        if (newCount == 0) return;
+        if (read == 0) {
+          // Not reading yet: swap in the fresh edition without a jump.
+          loadedAt = DateTime.now();
+          load = Future.value(_use(fresh));
+        } else {
+          pending = fresh;
+          pendingNew = newCount;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => offline = true);
+    }
+  }
+
+  void _showPending() {
+    final p = pending;
+    if (p == null) return;
+    setState(() {
+      read = 0;
+      loadedAt = DateTime.now();
+      pending = null;
+      pendingNew = 0;
+      load = Future.value(_use(p));
+    });
+  }
+
+  // Load the next few stories' photos and texts so they open instantly, even offline later.
+  void _prefetch(List<DeckCard> cards, int from) {
+    for (final c in cards.skip(from).take(4)) {
+      if (c.imageUrl != null && mounted) precacheImage(photoProvider(c.imageUrl!), context).catchError((_) {});
+    }
+    for (final c in cards.skip(from).take(3)) {
+      unawaited(widget.api.prefetchCard(c.id));
+    }
   }
 
   Future<void> _locate() async {
@@ -116,6 +189,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: id, district: district, tamil: tamil, deckCard: byId[id])));
 
   String t(String en, String ta) => tamil ? ta : en;
+  String _hm(DateTime? d) => d == null ? '' : '${d.hour}:${d.minute.toString().padLeft(2, '0')}';
 
   // Sections: your district, the state, the country, the world, and the big interest topics.
   List<(String, String)> _sections(List<DeckCard> cards) {
@@ -157,7 +231,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 SizedBox(height: 92, child: loading ? _ringsSkeleton() : _rings(rings)),
                 if (!loading) _chips(all),
                 Expanded(
-                  child: Padding(
+                  child: Stack(children: [
+                  Padding(
                     padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
                     child: loading
                         ? const DeckSkeleton()
@@ -167,11 +242,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             district: district,
                             tamil: tamil,
                             onOpen: _open,
-                            onIndex: (i) => setState(() => read = i),
+                            onIndex: (i) {
+                              setState(() => read = i);
+                              _prefetch(cards, i + 1);
+                            },
                             onRefresh: _reload,
                             onSave: _save,
                           ),
                   ),
+                  if (pendingNew > 0)
+                    Positioned(
+                      top: 18, left: 0, right: 0,
+                      child: Center(child: Material(
+                        color: Brand.local,
+                        shape: const StadiumBorder(),
+                        elevation: 4,
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: _showPending,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            child: Text(t('↑ $pendingNew new stories', '↑ $pendingNew புதிய செய்திகள்'),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                          ),
+                        ),
+                      )),
+                    ),
+                  ]),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -243,7 +340,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Text(greet.endsWith('in') || greet == 'இன்றிரவு' ? '$greet $district' : '$greet, $district', style: Brand.headline(26, tamil: tamil)),
         const SizedBox(height: 4),
         Text(
-          loading ? t("Getting today's news…", 'இன்றைய செய்திகள் வருகின்றன…') : t('$today new today · about $mins min to catch up', 'இன்று $today புதியவை · சுமார் $mins நிமிடம்'),
+          loading
+              ? t("Getting today's news…", 'இன்றைய செய்திகள் வருகின்றன…')
+              : offline
+                  ? t('Offline · edition from ${_hm(editionAt)}', 'இணையம் இல்லை · ${_hm(editionAt)} பதிப்பு')
+                  : t('$today new today · about $mins min to catch up', 'இன்று $today புதியவை · சுமார் $mins நிமிடம்'),
           style: const TextStyle(fontSize: 13.5, color: Brand.mute, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 10),
