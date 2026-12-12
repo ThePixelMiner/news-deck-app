@@ -120,19 +120,19 @@ class _CardFaceState extends State<CardFace> {
   Widget _magazine() => ColoredBox(
         color: Brand.paper,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(flex: 11, child: photo),
+          Expanded(flex: 9, child: photo),
           Container(height: 3, color: Brand.local),
           Expanded(
-            flex: 10,
+            flex: 11,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 ScopeBadge(card.scope, district: district, tamil: tamil, dark: true),
                 const SizedBox(height: 8),
-                Flexible(child: Text(card.headline, maxLines: 3, overflow: TextOverflow.ellipsis, style: Brand.headline(_size(27), tamil: tamil))),
+                Text(card.headline, maxLines: 3, overflow: TextOverflow.ellipsis, style: Brand.headline(_size(tamil ? 22 : 27), tamil: tamil)),
                 const SizedBox(height: 10),
                 if (card.whyHere != null)
-                  Container(
+                  Flexible(child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: Brand.line)),
@@ -145,7 +145,7 @@ class _CardFaceState extends State<CardFace> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, height: 1.4, color: Brand.ink),
                     ),
-                  ),
+                  )),
                 const Spacer(),
                 Text(meta, style: const TextStyle(fontSize: 12.5, color: Brand.mute)),
               ]),

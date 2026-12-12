@@ -42,8 +42,13 @@ class DeckCard {
 /// Plain photo cards in a row take turns as magazine and explainer cards, when they have the lines for it.
 void assignLayouts(List<DeckCard> cards) {
   var run = 0;
+  String prev = '';
   for (final c in cards) {
     c.layout = c.style;
+    // Two big-number cards in a row lose their punch: the second shows as a photo card.
+    if (c.style == 'number' && prev == 'number') c.layout = 'photo';
+    prev = c.layout;
+    if (c.layout == 'photo' && c.style == 'number') { run = 0; continue; }
     if (c.style != 'photo') { run = 0; continue; }
     final turn = run++ % 3;
     if (turn == 1 && c.whyHere != null) c.layout = 'magazine';
