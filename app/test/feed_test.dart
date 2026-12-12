@@ -18,18 +18,17 @@ void main() {
         home: Scaffold(
           body: StoryFeed(
             cards: [for (var i = 0; i < 5; i++) card(i)],
-            cover: const ColoredBox(color: Colors.white, child: Center(child: Text('COVER'))),
-            district: 'Chennai', tamil: false,
-            onOpen: (_) {}, onTap: () {}, onIndex: (i) => idx = i,
+            district: 'Chennai',
+            onOpen: (_) {}, onFraming: (_) {}, onIndex: (i) => idx = i,
           ),
         ),
       ));
       await t.drag(find.byType(StoryFeed), const Offset(0, -350), kind: kind);
       for (var f = 0; f < 60; f++) { await t.pump(const Duration(milliseconds: 16)); }
-      expect(idx, 0);
+      expect(idx, 1);
       await t.drag(find.byType(StoryFeed), const Offset(0, -350), kind: kind);
       for (var f = 0; f < 60; f++) { await t.pump(const Duration(milliseconds: 16)); }
-      expect(idx, 1);
+      expect(idx, 2);
     });
   }
 }

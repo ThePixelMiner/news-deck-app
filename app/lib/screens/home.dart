@@ -6,7 +6,10 @@ import '../location.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'package:share_plus/share_plus.dart';
+import 'dart:ui' show ImageFilter;
 import '../widgets/card_deck.dart';
+import '../widgets/framing.dart';
+import '../widgets/trust.dart';
 import '../widgets/story_feed.dart';
 import '../widgets/cards.dart';
 import 'opened_card.dart';
@@ -24,7 +27,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String district = 'Chennai';
-  bool tamil = true;
+  bool tamil = false; // English first for now; the language switch lives in the explore sheet
   String section = 'all';
   int read = 0;
   DateTime loadedAt = DateTime.now();
@@ -41,7 +44,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) { if (mounted) setState(() => saved = (p.getStringList('saved') ?? []).toSet()); });
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() => saved = (p.getStringList('saved') ?? []).toSet());
+      if (p.getString('lang') == 'ta') {
+        tamil = true;
+        _reload();
+      }
+    });
     WidgetsBinding.instance.addObserver(this);
     _locate();
   }
@@ -60,8 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _reload() => setState(() {
         read = 0;
-        cur = -1;
-        controls = false;
+        cur = 0;
         load = _load();
       });
 
@@ -121,8 +130,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _showPending() {
     final p = pending;
     if (p == null) return;
+    feedKey.currentState?.toIndex(0);
     setState(() {
       read = 0;
+      cur = 0;
       loadedAt = DateTime.now();
       pending = null;
       pendingNew = 0;
@@ -218,112 +229,89 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _ => cards.where((c) => c.topic == s).toList(),
       };
 
-  // The current story (-1 on the edition cover) and whether the controls are showing.
-  int cur = -1;
-  bool controls = false;
+
+  // Where you are in the edition, and which story is on screen.
+  int cur = 0;
   final feedKey = GlobalKey<StoryFeedState>();
+  static const _months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  static const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+  String get _editionLine {
+    final n = DateTime.now();
+    final part = n.hour < 12 ? 'MORNING' : n.hour < 17 ? 'AFTERNOON' : 'EVENING';
+    return '${_days[n.weekday - 1]} ${n.day} ${_months[n.month - 1]} · $part EDITION';
+  }
+
+  void _framing(DeckCard c) => showFramingSheet(context, api: widget.api, cardId: c.id);
+
+  void _shareTop(List<DeckCard> cards) => SharePlus.instance.share(ShareParams(
+      text: "Today's top 3 · $district\n\n${cards.take(3).indexed.map((e) => '${e.$1 + 1}. ${e.$2.headline}').join('\n')}"));
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    const headerH = 196.0; // masthead + rings + chips
+    final barH = 64 + bottom + 10;
     return Scaffold(
-      backgroundColor: Brand.paper,
+      backgroundColor: Brand.ink,
       body: FutureBuilder(
         future: load,
         builder: (context, snap) {
-          if (snap.hasError) return SafeArea(child: _error());
+          if (snap.hasError) return ColoredBox(color: Brand.paper, child: SafeArea(child: _error()));
           final loading = !snap.hasData;
           final (rings, all) = snap.data ?? (const <Ring>[], const <DeckCard>[]);
           final cards = _filter(all, section);
           assignLayouts(cards);
-          final story = cur >= 0 && cur < cards.length ? cards[cur] : null;
-          final progress = cards.isEmpty ? 0.0 : ((cur + 1) / cards.length).clamp(0.0, 1.0);
+          final done = !loading && cur >= cards.length;
+          final light = done; // the caught-up page is paper, so the overlay turns dark-on-light
           return Stack(children: [
-            // The story fills the screen. Everything else waits behind a tap.
             Positioned.fill(
               child: loading
-                  ? SafeArea(child: Padding(padding: const EdgeInsets.all(18), child: const DeckSkeleton()))
+                  ? ColoredBox(color: Brand.paper, child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, headerH, 18, 90), child: const DeckSkeleton())))
                   : StoryFeed(
                       key: feedKey,
                       cards: cards,
-                      cover: _cover(rings, all, cards, top),
                       district: district,
-                      tamil: tamil,
-                      topInset: top,
+                      top: top + headerH,
+                      bottom: barH,
                       onOpen: _open,
-                      onTap: () => setState(() => controls = !controls),
+                      onFraming: _framing,
+                      onShareTop: () => _shareTop(cards),
                       onIndex: (i) {
                         setState(() {
                           cur = i;
-                          read = i < 0 ? 0 : i;
-                          controls = false;
+                          read = i;
                         });
-                        if (i >= 0) _prefetch(cards, i + 1);
+                        _prefetch(cards, i + 1);
                       },
                       onRefresh: _reload,
                       onSave: _save,
                     ),
             ),
-            // A hairline that fills as you read.
-            if (!loading && cur >= 0)
-              Positioned(
-                top: top, left: 0, right: 0,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: progress),
-                  duration: const Duration(milliseconds: 300),
-                  builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 2.5, backgroundColor: Colors.transparent, color: Brand.local),
-                ),
-              ),
-            // Tap once: the controls slide in. Tap again: gone.
+            // Masthead, edition, progress, trending rings and sections, over the top of the photo.
             Positioned(
               top: 0, left: 0, right: 0,
               child: IgnorePointer(
-                ignoring: !controls,
-                child: AnimatedSlide(
-                  offset: controls ? Offset.zero : const Offset(0, -1),
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  child: Container(
-                    padding: EdgeInsets.only(top: top, bottom: 8),
-                    decoration: const BoxDecoration(color: Brand.paper, boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 18)]),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      _bar(),
-                      if (rings.isNotEmpty) SizedBox(height: 92, child: _rings(rings)),
-                      if (!loading) _chips(all),
-                    ]),
-                  ),
+                ignoring: false,
+                child: Padding(
+                  padding: EdgeInsets.only(top: top + 6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    _masthead(cards, light),
+                    const SizedBox(height: 10),
+                    SizedBox(height: 78, child: _rings(rings, light)),
+                    if (!loading) _chips(all, light),
+                  ]),
                 ),
               ),
             ),
-            if (story != null)
-              Positioned(
-                left: 0, right: 0, bottom: 0,
-                child: IgnorePointer(
-                  ignoring: !controls,
-                  child: AnimatedSlide(
-                    offset: controls ? Offset.zero : const Offset(0, 1),
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    child: Container(
-                      padding: EdgeInsets.fromLTRB(8, 6, 8, bottom + 6),
-                      decoration: const BoxDecoration(color: Brand.ink),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                        _action(Icons.ios_share, t('Share', 'பகிர்'), () => _share(story)),
-                        _action(saved.contains(story.id) ? Icons.bookmark : Icons.bookmark_border,
-                            saved.contains(story.id) ? t('Saved', 'சேமித்தது') : t('Save', 'சேமி'), () => _save(story)),
-                        _action(Icons.layers_outlined, t('${story.sourceCount} sources', '${story.sourceCount} ஆதாரங்கள்'), () => _open(story)),
-                        _action(Icons.balance, t('How they tell it', 'எப்படிச் சொல்கிறார்கள்'), () => _open(story)),
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
+            // The frosted pill bar.
+            Positioned(left: 16, right: 16, bottom: bottom + 10, child: _pillBar(all, light)),
             if (pendingNew > 0)
               Positioned(
-                top: top + 12, left: 0, right: 0,
+                top: top + headerH + 4, left: 0, right: 0,
                 child: Center(child: Material(
-                  color: Brand.local,
+                  color: Brand.ink,
                   shape: const StadiumBorder(),
                   elevation: 4,
                   child: InkWell(
@@ -331,8 +319,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onTap: _showPending,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      child: Text(t('↑ $pendingNew new stories', '↑ $pendingNew புதிய செய்திகள்'),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                      child: Text('↑ $pendingNew new stories', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
                     ),
                   ),
                 )),
@@ -343,152 +330,183 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _action(IconData icon, String label, VoidCallback onTap) => Expanded(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, color: Colors.white, size: 22),
-              const SizedBox(height: 4),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
+  Widget _masthead(List<DeckCard> cards, bool light) {
+    final fg = light ? Brand.ink : Colors.white;
+    final n = cards.length;
+    final shown = n == 0 ? 0 : (cur + 1).clamp(1, n);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Rypple', style: Brand.serif(36, color: fg)),
+          const SizedBox(height: 3),
+          Text(offline ? 'OFFLINE · EDITION FROM ${_hm(editionAt)}' : _editionLine,
+              style: Brand.label(color: fg.withValues(alpha: .8), size: 10.5)),
+        ])),
+        if (n > 0)
+          SizedBox(
+            width: 70,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('$shown of $n', style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: (shown / n).clamp(0.0, 1.0)),
+                  duration: const Duration(milliseconds: 300),
+                  builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 3,
+                      backgroundColor: fg.withValues(alpha: .25), color: fg),
+                ),
+              ),
             ]),
           ),
-        ),
-      );
-
-  void _share(DeckCard c) => SharePlus.instance.share(ShareParams(text: '${c.headline}${c.summary == null ? '' : '\n\n${c.summary}'}'));
-
-  // The edition cover: what's new for you, how long it takes, the trending topics and the top three.
-  Widget _cover(List<Ring> rings, List<DeckCard> all, List<DeckCard> cards, double top) {
-    final h = DateTime.now().hour;
-    final greet = h >= 5 && h < 12
-        ? t('Good morning', 'காலை வணக்கம்')
-        : h >= 12 && h < 17
-            ? t('Good afternoon', 'மதிய வணக்கம்')
-            : h >= 17 && h < 22
-                ? t('Good evening', 'மாலை வணக்கம்')
-                : t('Tonight in', 'இன்றிரவு');
-    final today = all.where((c) => DateTime.now().difference(c.createdAt).inHours < 24).length;
-    final mins = (cards.length * 12 / 60).ceil().clamp(1, 99);
-    return Container(
-      color: Brand.paper,
-      padding: EdgeInsets.only(top: top),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _bar(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 22, 18, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(greet.endsWith('in') || greet == 'இன்றிரவு' ? '$greet $district' : '$greet,\n$district', style: Brand.headline(40, tamil: tamil)),
-            const SizedBox(height: 8),
-            Text(
-              offline
-                  ? t('Offline · edition from ${_hm(editionAt)}', 'இணையம் இல்லை · ${_hm(editionAt)} பதிப்பு')
-                  : t('$today new today · about $mins min to catch up', 'இன்று $today புதியவை · சுமார் $mins நிமிடம்'),
-              style: const TextStyle(fontSize: 15, color: Brand.mute, fontWeight: FontWeight.w600),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 10),
-        if (rings.isNotEmpty) SizedBox(height: 92, child: _rings(rings)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
-          child: Text(t('TOP RIGHT NOW', 'இப்போது முக்கியம்'), style: const TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: Brand.mute)),
-        ),
-        for (final (i, c) in cards.take(3).indexed)
-          InkWell(
-            onTap: () => _open(c),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 26, child: Text('${i + 1}', style: Brand.headline(22, color: Brand.scope(c.scope)))),
-                Expanded(child: Text(c.headline, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700))),
-              ]),
-            ),
-          ),
-        const Spacer(),
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 28),
-            child: Column(children: [
-              const Icon(Icons.keyboard_arrow_up, size: 30),
-              Text(t('Swipe up to start', 'தொடங்க மேலே ஸ்வைப் செய்யுங்கள்'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-            ]),
-          ),
-        ),
       ]),
     );
   }
 
-  Widget _bar() => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-        child: Row(children: [
-          const CircleAvatar(radius: 13, backgroundColor: Brand.ink, child: CircleAvatar(radius: 6, backgroundColor: Brand.local)),
-          const SizedBox(width: 8),
-          const Text('Name pending', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: -.2)),
-          const Spacer(),
-          _pill(
-            onTap: _pickDistrict,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              CustomPaint(size: const Size(11, 11), painter: ScopeShape('local')),
-              const SizedBox(width: 6),
-              Text(district, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-              const Icon(Icons.expand_more, size: 16),
+  Widget _pillBar(List<DeckCard> all, bool light) {
+    Widget icon(IconData i, VoidCallback onTap, {bool on = false, String? label}) => Semantics(
+          button: true,
+          label: label,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 46, height: 46,
+              decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, shape: BoxShape.circle),
+              child: Icon(i, size: 22, color: on ? Brand.ink : Colors.white),
+            ),
+          ),
+        );
+    Widget frost(Widget child) => ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: (light ? Brand.ink : const Color(0xFF1C1C1C)).withValues(alpha: light ? .92 : .55),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: Colors.white.withValues(alpha: .14)),
+              ),
+              child: child,
+            ),
+          ),
+        );
+    return Row(children: [
+      Expanded(child: frost(Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+        icon(Icons.article_outlined, () => feedKey.currentState?.toStart(), on: true, label: 'Feed'),
+        icon(Icons.radio_button_checked, _explore, label: 'District and sections'),
+        icon(Icons.bar_chart_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MediaIndexScreen(api: widget.api))), label: 'Media report card'),
+        icon(saved.isEmpty ? Icons.bookmark_border : Icons.bookmark, () => _savedSheet(all), label: 'Saved'),
+      ]))),
+      const SizedBox(width: 10),
+      frost(icon(Icons.search, () => _search(all), label: 'Search')),
+    ]);
+  }
+
+  // District, language and the method, in one quiet sheet.
+  void _explore() => showModalBottomSheet(
+        context: context,
+        backgroundColor: Brand.paper,
+        builder: (_) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Your edition', style: Brand.serif(28)),
+              const SizedBox(height: 14),
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.place_outlined), title: const Text('District'),
+                  trailing: Text(district, style: const TextStyle(fontWeight: FontWeight.w700)), onTap: () {
+                Navigator.pop(context);
+                _pickDistrict();
+              }),
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.translate), title: const Text('Language'),
+                  trailing: Text(tamil ? 'தமிழ்' : 'English', style: const TextStyle(fontWeight: FontWeight.w700)), onTap: () async {
+                Navigator.pop(context);
+                tamil = !tamil;
+                (await SharedPreferences.getInstance()).setString('lang', tamil ? 'ta' : 'en');
+                _reload();
+              }),
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.balance), title: const Text('How we judge framing'), onTap: () {
+                Navigator.pop(context);
+                showMethod(context, tamil);
+              }),
             ]),
           ),
-          const SizedBox(width: 8),
-          _pill(
-            dark: true,
-            onTap: () {
-              tamil = !tamil;
-              _reload();
-            },
-            child: Text(tamil ? 'EN' : 'த', style: const TextStyle(color: Brand.paper, fontWeight: FontWeight.w800, fontSize: 13)),
-          ),
-        ]),
-      );
-
-  Widget _pill({required Widget child, required VoidCallback onTap, bool dark = false}) => Material(
-        color: dark ? Brand.ink : Colors.transparent,
-        shape: StadiumBorder(side: BorderSide(color: Brand.ink, width: dark ? 0 : 1.5)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), child: child),
         ),
       );
 
-  Widget _chips(List<DeckCard> all) {
-    final secs = _sections(all);
+  void _savedSheet(List<DeckCard> all) {
+    final list = all.where((c) => saved.contains(c.id)).toList();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Brand.paper,
+      isScrollControlled: true,
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .6,
+        builder: (context, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(22, 22, 22, 24), children: [
+          Text('Saved', style: Brand.serif(28)),
+          const SizedBox(height: 6),
+          if (list.isEmpty) const Text('Press and hold a story to save it for later.', style: TextStyle(color: Brand.mute)),
+          for (final c in list) _row(c, () {
+            Navigator.pop(context);
+            _open(c);
+          }),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _search(List<DeckCard> all) => Navigator.of(context).push(MaterialPageRoute(
+      fullscreenDialog: true, builder: (_) => _SearchScreen(cards: all, row: _row, onOpen: _open)));
+
+  Widget _row(DeckCard c, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(children: [
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 64, height: 64, child: CardPhoto(c.imageUrl, c.scope))),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text((c.outlet ?? '').split(':').first.toUpperCase(), style: Brand.outlet(size: 11)),
+              const SizedBox(height: 3),
+              Text(c.headline, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, height: 1.3)),
+            ])),
+          ]),
+        ),
+      );
+
+  Widget _chips(List<DeckCard> all, bool light) {
+    final secs = _sections(all).where((s) => s.$1 != 'saved').toList();
     return SizedBox(
       height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
         itemCount: secs.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final (id, label) = secs[i];
           final on = id == section;
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            decoration: BoxDecoration(
-              color: on ? Brand.ink : Colors.transparent,
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: on ? Brand.ink : Brand.line, width: 1.5),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(99),
-              onTap: () => setState(() {
+          final fg = light ? Brand.ink : Colors.white;
+          return GestureDetector(
+            onTap: () {
+              setState(() {
                 section = id;
                 read = 0;
-                cur = -1;
-              }),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Brand.paper : Brand.ink)),
+                cur = 0;
+              });
+              feedKey.currentState?.toIndex(0);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? fg : fg.withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(99),
               ),
+              child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? (light ? Colors.white : Brand.ink) : fg)),
             ),
           );
         },
@@ -496,14 +514,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _rings(List<Ring> rings) => ListView.separated(
+  Widget _rings(List<Ring> rings, bool light) => ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
         itemCount: rings.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, i) {
           final r = rings[i];
           final fresh = !seen.contains(r.id);
+          final fg = light ? Brand.ink : Colors.white;
           return GestureDetector(
             onTap: () {
               setState(() => seen.add(r.id));
@@ -523,33 +542,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ));
             },
             child: SizedBox(
-              width: 62,
+              width: 58,
               child: Column(children: [
                 Container(
-                  width: 58,
-                  height: 58,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: fresh ? (r.badge == 'pol' ? Brand.ink : Brand.scope(r.scope)) : Brand.line, width: fresh ? 3 : 2),
-                  ),
+                  width: 54, height: 54,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: fresh ? fg : fg.withValues(alpha: .35), width: 2)),
                   child: ClipOval(child: CardPhoto(r.imageUrl, r.badge)),
                 ),
                 const SizedBox(height: 5),
                 Text(r.label, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fresh ? Brand.ink : Brand.mute)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fresh ? fg : fg.withValues(alpha: .6))),
               ]),
             ),
           );
         },
-      );
-
-  Widget _ringsSkeleton() => ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-        itemCount: 6,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (_, __) => const Pulse(child: CircleAvatar(radius: 29, backgroundColor: Brand.line)),
       );
 
   Widget _error() => Center(
@@ -558,4 +565,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           TextButton(onPressed: _reload, child: Text(t('Try again', 'மீண்டும் முயற்சிக்கவும்'))),
         ]),
       );
+}
+
+class _SearchScreen extends StatefulWidget {
+  const _SearchScreen({required this.cards, required this.row, required this.onOpen});
+  final List<DeckCard> cards;
+  final Widget Function(DeckCard, VoidCallback) row;
+  final void Function(DeckCard) onOpen;
+
+  @override
+  State<_SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<_SearchScreen> {
+  String q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final words = q.toLowerCase().split(' ').where((w) => w.isNotEmpty).toList();
+    final hits = words.isEmpty
+        ? <DeckCard>[]
+        : widget.cards.where((c) {
+            final t = '${c.headline} ${c.summary ?? ''} ${c.outlet ?? ''}'.toLowerCase();
+            return words.every(t.contains);
+          }).toList();
+    return Scaffold(
+      backgroundColor: Brand.paper,
+      appBar: AppBar(
+        backgroundColor: Brand.paper,
+        title: TextField(
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Search today\'s stories', border: InputBorder.none),
+          onChanged: (v) => setState(() => q = v),
+        ),
+      ),
+      body: ListView(padding: const EdgeInsets.symmetric(horizontal: 20), children: [
+        if (words.isNotEmpty && hits.isEmpty) const Padding(padding: EdgeInsets.only(top: 30), child: Text('Nothing in today\'s edition matches.', style: TextStyle(color: Brand.mute))),
+        for (final c in hits) widget.row(c, () {
+          Navigator.pop(context);
+          widget.onOpen(c);
+        }),
+      ]),
+    );
+  }
 }

@@ -23,9 +23,21 @@ class Brand {
   /// Text that sits on a scope colour.
   static Color onScope(String s) => s == 'tn' ? ink : Colors.white;
 
+  /// Story headlines: plain, bold, editorial (Anek Tamil for Tamil).
   static TextStyle headline(double size, {Color color = ink, bool tamil = false}) => tamil
       ? GoogleFonts.anekTamil(fontSize: size * .86, fontWeight: FontWeight.w700, height: 1.2, color: color)
-      : GoogleFonts.anton(fontSize: size, height: 1.04, color: color);
+      : GoogleFonts.interTight(fontSize: size * .82, fontWeight: FontWeight.w700, height: 1.16, letterSpacing: -.3, color: color);
+
+  /// The masthead and big editorial lines: DM Serif Display.
+  static TextStyle serif(double size, {Color color = ink}) => GoogleFonts.dmSerifDisplay(fontSize: size, height: 1.05, color: color);
+
+  /// Outlet names, set like a newspaper nameplate.
+  static TextStyle outlet({Color color = ink, double size = 12.5}) =>
+      GoogleFonts.dmSerifDisplay(fontSize: size, color: color, letterSpacing: .6, height: 1.1);
+
+  /// Small spaced capitals for labels (IN 30 SECONDS, WHY IT MATTERS…).
+  static TextStyle label({Color color = mute, double size = 11.5}) =>
+      TextStyle(fontSize: size, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: color);
 
   static ThemeData theme() => ThemeData(
         scaffoldBackgroundColor: paper,

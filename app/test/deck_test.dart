@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:news_deck/models.dart';
 import 'package:news_deck/widgets/card_deck.dart';
 import 'feed_test.dart' show card;
 
