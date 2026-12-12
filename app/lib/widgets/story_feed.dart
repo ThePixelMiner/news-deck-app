@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models.dart';
@@ -54,7 +55,10 @@ class StoryFeedState extends State<StoryFeed> {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final h = box.maxHeight;
         final n = widget.cards.length;
-        return PageView.builder(
+        return ScrollConfiguration(
+          // Mouse and trackpad drags swipe too (web, desktop).
+          behavior: ScrollConfiguration.of(context).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+          child: PageView.builder(
           controller: pc,
           scrollDirection: Axis.vertical,
           itemCount: n + 2,
@@ -87,6 +91,7 @@ class StoryFeedState extends State<StoryFeed> {
               );
             },
           ),
+        ),
         );
       });
 
