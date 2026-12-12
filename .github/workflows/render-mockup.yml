@@ -1,6 +1,9 @@
 name: Render design mock-up
 # By hand: renders design/mockups/cards.html with live headlines and photos, uploads the PNG.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      page: { description: 'Mock-up file', default: 'cards.html' }
 permissions:
   contents: write
 jobs:
@@ -17,6 +20,7 @@ jobs:
           node-version: 22
       - run: npm init -y >/dev/null && npm i playwright@1 && npx playwright install --with-deps chromium
       - run: node render.mjs
+        env: { PAGE: '${{ inputs.page }}' }
       - name: Save the PNG on the design-renders branch
         run: |
           cp card-styles.png /tmp/ && cd "$GITHUB_WORKSPACE"

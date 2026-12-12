@@ -12,7 +12,8 @@ for (const c of pick) {
 }
 // prefer photo-led order: short headlines first for the big styles
 data.sort((a, b) => a.headline.length - b.headline.length);
-const html = readFileSync(new URL('./cards.html', import.meta.url), 'utf8').replace('<script>', `<script>window.DATA=${JSON.stringify(data).replace(/</g, '\\u003c')};</script><script>`);
+const page_ = process.env.PAGE || 'cards.html';
+const html = readFileSync(new URL('./' + page_, import.meta.url), 'utf8').replace('<script>', `<script>window.DATA=${JSON.stringify(data).replace(/</g, '\\u003c')};</script><script>`);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 2280, height: 1300 }, deviceScaleFactor: 1 });
 await page.setContent(html, { waitUntil: 'networkidle' });
