@@ -79,7 +79,7 @@ h1{font:400 64px/1 Anton,sans-serif;margin:0 0 6px;letter-spacing:.5px}
 <script>
 const D = window.DATA || [];
 const g = i => D[i % Math.max(D.length,1)] || {headline:'Heavy rain in Chennai: schools shut on Friday', image:'', outlet:'The Hindu', summary:''};
-const top = `<div class="top"><span class="dot"></span>Name pending<span class="pill">● Chennai</span></div><div class="bar"><i></i></div>`;
+const TOPBAR = `<div class="top"><span class="dot"></span>Name pending<span class="pill">● Chennai</span></div><div class="bar"><i></i></div>`;
 const img = c => `<div class="img" style="background-image:url('${c.image}')"></div>`;
 const S = [
  ['Full-bleed photo','The everyday card: the photo is the story, headline sits low.','For most stories.',
@@ -95,5 +95,5 @@ const S = [
  ['Video','A news-channel clip plays muted inside the card, with captions.','When an official video exists.',
   c=>`<div class="card vid">${img(c)}<div class="shade"></div><span class="cc">CC · 0:48</span><div class="play"></div><div class="bot"><div class="hl" style="font-size:26px">${c.headline}</div><div class="ch"><i></i>Official news channel on YouTube</div></div></div>`],
 ];
-document.getElementById('row').innerHTML = S.map((s,i)=>`<div class="col"><div class="phone">${top}${s[3](g(i))}<div class="hint">Swipe for next · Tap to read</div></div><h2>${i+1}. ${s[0]}</h2><p>${s[1]}</p><div class="why">${s[2]}</div></div>`).join('');
+document.getElementById('row').innerHTML = S.map((s,i)=>`<div class="col"><div class="phone">${TOPBAR}${s[3](g(i))}<div class="hint">Swipe for next · Tap to read</div></div><h2>${i+1}. ${s[0]}</h2><p>${s[1]}</p><div class="why">${s[2]}</div></div>`).join('');
 </script></body></html>
