@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'video_player.dart';
 import '../models.dart';
 import '../theme.dart';
 
@@ -289,7 +289,8 @@ class _CardFaceState extends State<CardFace> {
       SlowZoom(active: widget.active, child: CardPhoto('https://i.ytimg.com/vi/$id/hqdefault.jpg', card.scope)),
       _shade,
       Center(child: GestureDetector(
-        onTap: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=$id'), mode: LaunchMode.externalApplication),
+        onTap: () => VideoScreen.open(context, videoId: id, headline: card.headline,
+            channel: (card.video!['channel'] ?? 'News channel') as String, onReadStory: widget.onOpen),
         child: Container(
           width: 68, height: 68,
           decoration: const BoxDecoration(color: Color(0xE6FFFFFF), shape: BoxShape.circle),

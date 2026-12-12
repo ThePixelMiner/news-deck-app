@@ -5,6 +5,7 @@ import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/cards.dart';
+import '../widgets/video_player.dart';
 
 /// The one opened-card layout: summary, two sides (politics), who's covering it, poll, sources, how it was made.
 /// Pull down (or tap ×) to close.
@@ -89,12 +90,7 @@ class OpenedCard extends StatelessWidget {
                     if (deckCard?.video != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 18),
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(backgroundColor: Brand.ink, foregroundColor: Brand.paper, padding: const EdgeInsets.symmetric(vertical: 14)),
-                          onPressed: () => launchUrl(Uri.parse('https://www.youtube.com/watch?v=${deckCard!.video!['id']}'), mode: LaunchMode.externalApplication),
-                          icon: const Icon(Icons.play_arrow_rounded),
-                          label: Text(tamil ? 'வீடியோவைப் பார்க்க' : 'Watch the video'),
-                        ),
+                        child: ClipRRect(borderRadius: BorderRadius.circular(16), child: NewsVideo(deckCard!.video!['id'] as String, autoPlay: false)),
                       ),
                     if (c['style'] == 'sides')
                       _section('Two sides', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
