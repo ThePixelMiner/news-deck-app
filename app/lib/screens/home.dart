@@ -176,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(
-                    loading || read >= cards.length ? ' ' : '${read + 1} / ${cards.length}  ·  ${t('Swipe for next · Tap to read', 'அடுத்ததற்கு ஸ்வைப் · படிக்க தட்டவும்')}',
+                    loading || read >= cards.length ? ' ' : '${read + 1} / ${cards.length}  ·  ${t('Swipe up for next · down to go back', 'மேலே ஸ்வைப்: அடுத்தது · கீழே: முந்தையது')}',
                     style: const TextStyle(fontSize: 12.5, color: Brand.mute, fontWeight: FontWeight.w600),
                   ),
                 ),

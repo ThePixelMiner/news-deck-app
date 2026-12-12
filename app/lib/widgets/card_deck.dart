@@ -5,8 +5,8 @@ import '../models.dart';
 import '../theme.dart';
 import 'cards.dart';
 
-/// The deck: swipe the top card any way for the next one; tap to open it.
-/// The card tilts with your finger, the next card rises as you drag, and a let-go snaps back on a spring.
+/// The feed: one story per screen. Swipe up for the next, down to go back, tap to open.
+/// The card you leave sinks back under the next one, like a stack.
 class CardDeck extends StatefulWidget {
   const CardDeck({
     super.key,
@@ -31,120 +31,76 @@ class CardDeck extends StatefulWidget {
   State<CardDeck> createState() => _CardDeckState();
 }
 
-class _CardDeckState extends State<CardDeck> with TickerProviderStateMixin {
+class _CardDeckState extends State<CardDeck> {
+  final PageController pc = PageController();
   int index = 0;
-  Offset drag = Offset.zero;
-  late final AnimationController fly = AnimationController(vsync: this, duration: const Duration(milliseconds: 240));
-  late final AnimationController back = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
-  Animation<Offset>? flyAnim, backAnim;
 
   @override
   void dispose() {
-    fly.dispose();
-    back.dispose();
+    pc.dispose();
     super.dispose();
   }
 
-  Offset get _offset => flyAnim?.value ?? backAnim?.value ?? drag;
-
-  void _release(DragEndDetails d) {
-    final v = d.velocity.pixelsPerSecond;
-    if (drag.distance > 90 || v.distance > 700) {
-      final dir = drag.distance > 0 ? drag / drag.distance : v / v.distance;
-      HapticFeedback.lightImpact();
-      flyAnim = Tween(begin: drag, end: dir * 900).animate(CurvedAnimation(parent: fly, curve: Curves.easeInCubic));
-      fly.forward(from: 0).then((_) {
-        if (!mounted) return;
-        setState(() {
-          index++;
-          drag = Offset.zero;
-          flyAnim = null;
-        });
-        widget.onIndex?.call(index);
-        if (index >= widget.cards.length) HapticFeedback.mediumImpact();
-      });
-    } else {
-      backAnim = Tween(begin: drag, end: Offset.zero).animate(CurvedAnimation(parent: back, curve: Curves.elasticOut));
-      drag = Offset.zero;
-      back.forward(from: 0).then((_) {
-        if (mounted) setState(() => backAnim = null);
-      });
-    }
-  }
-
   void _restart() {
-    setState(() => index = 0);
-    widget.onIndex?.call(0);
+    pc.animateToPage(0, duration: Duration(milliseconds: 300 + 20 * min(index, 20)), curve: Curves.easeInOutCubic);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final left = widget.cards.skip(index).take(3).toList();
-    if (left.isEmpty) return _caughtUp();
-    return AnimatedBuilder(
-      animation: Listenable.merge([fly, back]),
-      builder: (_, __) {
-        // How far the top card has travelled, 0..1: the cards underneath rise to meet it.
-        final p = (_offset.distance / 160).clamp(0.0, 1.0);
-        return Stack(children: [
-          for (var i = left.length - 1; i >= 1; i--) _under(left[i], i - p),
-          _top(left[0]),
-        ]);
-      },
-    );
-  }
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final h = box.maxHeight;
+        return PageView.builder(
+          controller: pc,
+          scrollDirection: Axis.vertical,
+          itemCount: widget.cards.length + 1,
+          onPageChanged: (i) {
+            setState(() => index = i);
+            widget.onIndex?.call(i);
+            i >= widget.cards.length ? HapticFeedback.mediumImpact() : HapticFeedback.selectionClick();
+          },
+          itemBuilder: (_, i) => AnimatedBuilder(
+            animation: pc,
+            child: i >= widget.cards.length ? _caughtUp() : _card(widget.cards[i], i),
+            builder: (_, child) {
+              final page = pc.hasClients && pc.position.haveDimensions ? pc.page! : index.toDouble();
+              final d = i - page; // < 0: this card is being left behind
+              if (d >= 0) return child!;
+              // Like a stack of cards: the one you leave stays put, sinks back and dims while the next slides over it.
+              final t = (-d).clamp(0.0, 1.0);
+              return Transform.translate(
+                offset: Offset(0, t * h),
+                child: Transform.scale(
+                  scale: 1 - .07 * t,
+                  child: Stack(fit: StackFit.expand, children: [
+                    child!,
+                    IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .45 * t), borderRadius: BorderRadius.circular(24)))),
+                  ]),
+                ),
+              );
+            },
+          ),
+        );
+      });
 
-  Widget _face(DeckCard c, {bool top = false}) => CardFace(c,
-      key: ValueKey('face-${c.id}'), district: widget.district, tamil: widget.tamil, active: top, onOpen: () => widget.onOpen(c));
-
-  Widget _under(DeckCard c, double depth) => Positioned.fill(
-        child: IgnorePointer(
-          child: Transform.translate(
-            offset: Offset(0, depth * 12.0),
-            child: Transform.scale(
-              scale: 1 - depth * .045,
-              alignment: Alignment.bottomCenter,
-              child: Opacity(opacity: (1 - (depth - 1) * .5).clamp(0.0, 1.0), child: _face(c)),
+  Widget _card(DeckCard c, int i) => GestureDetector(
+        onTap: () => widget.onOpen(c),
+        onLongPress: widget.onSave == null ? null : () {
+          HapticFeedback.mediumImpact();
+          widget.onSave!(c);
+        },
+        child: Semantics(
+          button: true,
+          label: '${c.headline}. Tap to open, swipe up for next, down for previous.',
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 24, offset: const Offset(0, 10))],
             ),
+            child: CardFace(c, key: ValueKey('face-${c.id}'), district: widget.district, tamil: widget.tamil,
+                active: i == index, onOpen: () => widget.onOpen(c)),
           ),
         ),
       );
-
-  Widget _top(DeckCard c) {
-    final o = _offset;
-    return Positioned.fill(
-      child: Transform.translate(
-        offset: o,
-        child: Transform.rotate(
-          angle: o.dx / 900 * pi / 7,
-          child: GestureDetector(
-            onTap: () => widget.onOpen(c),
-            onLongPress: widget.onSave == null ? null : () {
-              HapticFeedback.mediumImpact();
-              widget.onSave!(c);
-            },
-            onPanStart: (_) {
-              back.stop();
-              backAnim = null;
-            },
-            onPanUpdate: (d) => setState(() => drag += d.delta),
-            onPanEnd: _release,
-            child: Semantics(
-              button: true,
-              label: '${c.headline}. Tap to open, swipe for next.',
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10 + min(o.distance / 1600, .12)), blurRadius: 24, offset: const Offset(0, 10))],
-                ),
-                child: _face(c, top: true),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   // The finish line: what you just read, and when there'll be more.
   Widget _caughtUp() {
