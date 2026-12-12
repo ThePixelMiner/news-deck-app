@@ -106,7 +106,7 @@ const T=(window.TA&&window.TA.length>=4)?window.TA:[
  {headline:'மின் பயன்பாடு கணக்கெடுப்பில் தாமதம்: உரிய நடவடிக்கை எடுக்க நுகர்வோர் கோரிக்கை',summary:'தமிழகத்தில் மின் பயன்பாடு கணக்கெடுப்பில் ஏற்படும் தாமதத்தால் நுகர்வோர் சிரமத்திற்கு உள்ளாகியுள்ளனர்.',why:'மின் கட்டணம் அதிகரிக்கலாம்.',image:'',outlet:'Dinamani',sources:1,scope:'tn'},
  {headline:'ரஜினிகாந்த் பிறந்த நாள்: அரசியல் தலைவர்கள் வாழ்த்து',summary:'நடிகர் ரஜினிகாந்துக்கு அரசியல் தலைவர்கள் பிறந்தநாள் வாழ்த்து தெரிவித்துள்ளனர்.',why:'',image:'',outlet:'Dinamani',sources:1,scope:'tn'}];
 const vid=T.find(c=>c.video&&c.video.id);
-const pool=T.filter(c=>c.image);
+const pool=T.filter(c=>c.image&&!/ndtv/i.test(c.image+c.outlet));
 const at=i=>pool[i%Math.max(pool.length,1)]||T[i%T.length];
 const s0=at(0),s1=at(1),s2=at(2),s3=at(3),s4=at(4),s5=at(5);
 const img=u=>u?`background-image:url('${u}')`:'';
