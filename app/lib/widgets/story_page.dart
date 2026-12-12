@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -129,8 +130,13 @@ class StoryPage extends StatelessWidget {
                       ]),
                     )
                 else if ((card.summary ?? '').isNotEmpty)
-                  Flexible(child: Text(card.summary!, overflow: TextOverflow.fade,
-                      style: TextStyle(fontSize: tamil ? 15 : 16, height: 1.5, color: const Color(0xFF222222)))),
+                  // Whole lines only: as many as fit, ending in "…" rather than a half-cut line.
+                  Flexible(child: LayoutBuilder(builder: (context, box) {
+                    final size = tamil ? 15.0 : 16.0;
+                    final line = size * 1.5 * MediaQuery.textScalerOf(context).scale(1);
+                    return Text(card.summary!, maxLines: max(1, (box.maxHeight / line).floor()), overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: size, height: 1.5, color: const Color(0xFF222222)));
+                  })),
                 if (card.whyHere != null) ...[
                   const SizedBox(height: 10),
                   Container(
