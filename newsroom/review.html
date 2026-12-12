@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Review">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Rypple Review</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#1C1B19;--mute:#8A847A;--soft:#6B665E;--line:#EAE5DC;--paper:#F7F5F0;--red:#B8331B;--green:#1E8A4F;--sup:#7A5CFF;--neu:#B3ACA2;--cri:#0FA3A3;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+html,body{height:100%;overflow:hidden;background:#fff;color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+.hide{display:none!important}
+#signin{height:100%;display:flex;flex-direction:column;justify-content:center;padding:28px;background:#ECE8E1}
+#signin h1{font-family:'DM Serif Display';font-weight:400;font-size:40px}
+#signin p{color:var(--soft);margin:6px 0 22px;line-height:1.4}
+#signin input{display:block;width:100%;border:1.5px solid #E2DCD0;border-radius:12px;padding:14px;margin-bottom:10px;font-size:17px;background:#fff}
+#signin button{width:100%;background:var(--ink);color:#fff;border-radius:12px;padding:15px;font-weight:800;font-size:17px}
+.err{color:var(--red);font-weight:600;margin-top:12px;min-height:20px}
+#app{height:100%;display:flex;flex-direction:column}
+header{padding:calc(var(--st) + 10px) 16px 8px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header b{font-family:'DM Serif Display';font-weight:400;font-size:24px}
+header .n{font-size:13px;font-weight:700;color:var(--soft)}
+header .sp{flex:1}
+.tabs{display:flex;gap:6px}
+.tab{font-size:13px;font-weight:700;border:1.5px solid #DDD7CD;border-radius:99px;padding:5px 11px}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative}
+.pic{height:34vh;background:#CFC8BC center/cover;position:relative}
+.pic .tags{position:absolute;left:12px;bottom:10px;display:flex;gap:5px;flex-wrap:wrap}
+.tags i{font-style:normal;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.92);color:#5A554D}
+.tags i.r{background:#FFE3DD;color:var(--red)}.tags i.y{background:#FFF1C2;color:#7A5A00}.tags i.v{background:#ECE6FF;color:#5B3FD9}.tags i.g{background:#E2F4EA;color:var(--green)}
+.body{padding:14px 16px 20px}
+h2{font-size:22px;line-height:1.25;font-weight:700}
+.sum{font-size:16px;line-height:1.55;color:#3A3732;margin-top:10px}
+.why{margin-top:14px;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.4}
+.why b{display:block;font-size:11.5px;letter-spacing:1.1px;color:#E8C46A;margin-bottom:3px}
+.sec{font-size:11.5px;font-weight:800;letter-spacing:1.1px;color:var(--mute);margin:18px 0 6px}
+.src{display:flex;gap:9px;padding:7px 0;border-bottom:1px solid #F0ECE5;font-size:14.5px}
+.src:last-child{border:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:5px}
+.src a{color:var(--ink);font-weight:700;text-decoration:none}
+.src span{color:var(--soft)}
+.src q{display:block;color:var(--soft);font-style:italic;font-size:13px;margin-top:2px}
+.warn{margin-top:10px;background:#FFF1C2;color:#6A4E00;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4}
+footer{padding:10px 12px calc(var(--sb) + 10px);display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;border-top:1px solid var(--line);background:#fff}
+footer button{border-radius:14px;padding:15px 0;font-weight:800;font-size:16px;border:1.5px solid #DDD7CD}
+footer .go{background:var(--ink);color:#fff;border-color:var(--ink)}
+footer .no{color:var(--red)}
+footer button:disabled{opacity:.45}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--soft);line-height:1.5}
+.empty b{font-family:'DM Serif Display';font-weight:400;font-size:30px;color:var(--ink);margin-bottom:6px}
+.empty button{margin-top:18px;border:1.5px solid var(--ink);border-radius:12px;padding:12px 20px;font-weight:800;color:var(--ink)}
+/* sheets */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}
+.sheet .in{background:#fff;width:100%;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(var(--sb) + 16px)}
+.sheet h3{font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.sheet h3 button{font-size:15px;color:var(--soft);font-weight:700}
+.f{margin-top:12px}
+.f label{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;letter-spacing:1.1px;color:var(--mute);margin-bottom:5px}
+.f label em{font-style:normal;letter-spacing:0;color:var(--green)}.f label em.over{color:var(--red)}
+.f textarea,.f input,.f select{display:block;width:100%;border:1.5px solid #E2DCD0;border-radius:12px;padding:11px 12px;font-size:16px;line-height:1.45;background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .save{margin-top:16px;width:100%;background:var(--ink);color:#fff;border-radius:14px;padding:15px;font-weight:800;font-size:16px}
+.reasons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.reasons button{border:1.5px solid #DDD7CD;border-radius:99px;padding:9px 13px;font-weight:700;font-size:14.5px}
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 90px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-weight:700;z-index:9;white-space:nowrap}
+</style>
+</head>
+<body>
+<section id="signin">
+  <form id="signinForm">
+    <h1>Review</h1>
+    <p>Rypple newsroom on your phone. Approve, fix or reject the stories the AI held back.</p>
+    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button>Sign in</button>
+    <div class="err" id="err"></div>
+  </form>
+</section>
+
+<section id="app" class="hide">
+  <header>
+    <b>Review</b><span class="n" id="pos"></span><span class="sp"></span>
+    <div class="tabs"><button class="tab on" data-v="needs_editor">Queue <span id="qn"></span></button><button class="tab" data-v="live">Live</button></div>
+  </header>
+  <main id="main"></main>
+  <footer id="foot">
+    <button class="no" id="rej">Reject</button>
+    <button id="edit">Edit</button>
+    <button class="go" id="pub">Approve</button>
+  </footer>
+</section>
+
+<script src="config.js"></script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const cfg = window.NEWSROOM || {};
+const sb = createClient(cfg.url, cfg.key, { auth: { persistSession: true, storageKey: 'rypple-review' } });
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const words = s => (s || '').trim().split(/\s+/).filter(Boolean).length;
+const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
+const SCOPES = { local: 'My district', tn: 'Tamil Nadu', india: 'India', world: 'World' };
+const STANCE = { supportive: 'var(--sup)', neutral: 'var(--neu)', critical: 'var(--cri)' };
+const TOPICS = ['politics','government','courts','crime','weather','transport','economy','business','education','health','environment','sports','cinema','science','world','general'];
+let view = 'needs_editor', items = [], i = 0;
+
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2200); }
+async function call(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) { toast(error.message); throw error; } return data; }
+const buzz = () => navigator.vibrate && navigator.vibrate(15);
+
+async function boot() {
+  if (!cfg.url) { $('#err').textContent = 'Settings missing.'; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return;
+  const ok = await sb.rpc('is_moderator');
+  if (ok.error || !ok.data) { $('#err').textContent = 'This account is not a moderator.'; await sb.auth.signOut(); return; }
+  $('#signin').classList.add('hide'); $('#app').classList.remove('hide');
+  load();
+}
+$('#signinForm').onsubmit = async e => {
+  e.preventDefault(); $('#err').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#password').value });
+  $('#password').value = '';
+  if (error) return $('#err').textContent = error.message;
+  boot();
+};
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); view = t.dataset.v; i = 0; load(); });
+
+async function load() {
+  items = await call('newsroom_list', { p_status: view, p_limit: 120 }) || [];
+  // oldest first in the queue so nothing waits too long
+  if (view === 'needs_editor') items.reverse();
+  if (view === 'needs_editor') $('#qn').textContent = items.length || '';
+  i = Math.min(i, Math.max(0, items.length - 1));
+  render();
+}
+
+function tags(c) {
+  const t = [];
+  if (c.desk) t.push('<i class="v">Desk</i>');
+  if (c.risk) t.push(`<i class="r">${esc(c.risk)}</i>`);
+  if (c.topic === 'politics') t.push('<i class="v">Politics</i>');
+  if (c.style === 'sides') t.push('<i class="v">Two sides</i>');
+  const n = (c.sources || []).length;
+  if (!c.desk) t.push(n < 2 ? '<i class="y">1 source</i>' : `<i class="g">${n} sources</i>`);
+  t.push(`<i>${esc(c.scope === 'local' ? c.district || 'District' : SCOPES[c.scope] || c.scope)}</i>`);
+  return t.join('');
+}
+
+function render() {
+  const c = items[i];
+  $('#foot').classList.toggle('hide', !c);
+  $('#pos').textContent = c ? `${i + 1} of ${items.length}` : '';
+  $('#pub').textContent = view === 'live' ? 'Done' : 'Approve';
+  $('#rej').classList.toggle('hide', false);
+  if (!c) {
+    $('#main').innerHTML = `<div class="empty"><b>${view === 'needs_editor' ? 'All clear.' : 'Nothing live.'}</b>${view === 'needs_editor' ? 'No stories are waiting for you. The AI sends politics, two-sides, risky and single-source stories here.' : ''}<button id="again">Check again</button></div>`;
+    $('#again').onclick = load; return;
+  }
+  const n = (c.sources || []).length;
+  const warns = [];
+  if (c.risk) warns.push(`Flagged by the AI: ${esc(c.risk)}.`);
+  if (['false', 'misleading', 'related'].includes(c.check?.status)) warns.push(`Fact-checkers: ${esc(c.check.status)}.`);
+  if (c.topic === 'politics' && n < 2 && !c.desk) warns.push('Politics from one outlet only. Check it before approving.');
+  if (c.style === 'sides') warns.push('Two-sides story: check both positions are fair.');
+  $('#main').innerHTML = `
+    <div class="pic" style="background-image:url('${esc(c.image_url || '')}')"><div class="tags">${tags(c)}</div></div>
+    <div class="body">
+      <h2>${esc(c.headline_en)}</h2>
+      <div class="sum">${esc(c.summary_en)}</div>
+      ${c.why_here_en ? `<div class="why"><b>WHY IT MATTERS HERE</b>${esc(c.why_here_en)}</div>` : ''}
+      ${warns.map(w => `<div class="warn">⚠ ${w}</div>`).join('')}
+      <div class="sec">WHO REPORTED IT · ${ago(c.created_at).toUpperCase()}</div>
+      ${(c.sources || []).map(s => `<div class="src"><span class="dot" style="background:${STANCE[s.stance] || 'var(--neu)'}"></span><div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> <span>· ${esc(s.stance)}</span>${s.evidence ? `<q>${esc(s.evidence)}</q>` : ''}</div></div>`).join('') || '<div class="src"><span>Written by the Rypple desk.</span></div>'}
+    </div>`;
+  $('#main').scrollTop = 0;
+}
+
+// swipe left/right between stories
+let sx = 0, sy = 0;
+$('#main').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+$('#main').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { i = Math.max(0, Math.min(items.length - 1, i + (dx < 0 ? 1 : -1))); render(); }
+});
+
+function done(msg) { buzz(); toast(msg); items.splice(i, 1); if (view === 'needs_editor') $('#qn').textContent = items.length || ''; if (i >= items.length) i = Math.max(0, items.length - 1); render(); }
+const lock = async fn => { document.querySelectorAll('footer button').forEach(b => b.disabled = true); try { await fn(); } catch {} finally { document.querySelectorAll('footer button').forEach(b => b.disabled = false); } };
+
+$('#pub').onclick = () => lock(async () => {
+  const c = items[i]; if (!c) return;
+  if (view === 'live') { i = Math.min(i + 1, items.length - 1); return render(); }
+  await call('newsroom_publish', { p_card: c.id, p_fields: {} });
+  done('Approved. Goes live at the next update.');
+});
+
+$('#rej').onclick = () => {
+  const c = items[i]; if (!c) return;
+  const s = sheet(`<h3>Why reject it? <button data-x>Cancel</button></h3>
+    <div class="reasons">${['Not verified', 'One-sided', 'Not news', 'Duplicate', 'Wrong facts', 'Bad photo'].map(r => `<button data-r="${r}">${r}</button>`).join('')}</div>`);
+  s.querySelectorAll('[data-r]').forEach(b => b.onclick = () => lock(async () => {
+    s.remove(); await call('newsroom_reject', { p_card: c.id, p_note: b.dataset.r });
+    if (view === 'live') { items.splice(i, 1); render(); toast('Taken down.'); } else done('Rejected.');
+  }));
+};
+
+$('#edit').onclick = () => {
+  const c = items[i]; if (!c) return;
+  const s = sheet(`<h3>Edit story <button data-x>Cancel</button></h3>
+    <div class="f"><label>HEADLINE<em id="hc"></em></label><textarea id="h" rows="2">${esc(c.headline_en)}</textarea></div>
+    <div class="f"><label>SUMMARY<em id="sc"></em></label><textarea id="s" rows="7">${esc(c.summary_en)}</textarea></div>
+    <div class="f"><label>WHY IT MATTERS HERE</label><textarea id="w" rows="2">${esc(c.why_here_en || '')}</textarea></div>
+    <div class="row2">
+      <div class="f"><label>SECTION</label><select id="sc2">${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}" ${c.scope === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="f"><label>TOPIC</label><select id="tp">${TOPICS.map(t => `<option ${c.topic === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    </div>
+    <div class="f"><label>DISTRICT (MY DISTRICT ONLY)</label><input id="d" value="${esc(c.district || '')}"></div>
+    <button class="save" id="sv">${view === 'live' ? 'Save' : 'Save and approve'}</button>`);
+  const cnt = () => { const h = s.querySelector('#h').value.length, w = words(s.querySelector('#s').value);
+    s.querySelector('#hc').textContent = `${h}/70`; s.querySelector('#hc').classList.toggle('over', h > 70);
+    s.querySelector('#sc').textContent = `${w}/60 words`; s.querySelector('#sc').classList.toggle('over', w > 60); };
+  s.addEventListener('input', cnt); cnt();
+  s.querySelector('#sv').onclick = () => lock(async () => {
+    const f = { headline_en: s.querySelector('#h').value.trim(), summary_en: s.querySelector('#s').value.trim(), why_here_en: s.querySelector('#w').value.trim(),
+                scope: s.querySelector('#sc2').value, topic: s.querySelector('#tp').value, district: s.querySelector('#d').value.trim() };
+    if (!f.headline_en || !f.summary_en) return toast('Headline and summary are needed.');
+    if (f.headline_en.length > 70) return toast('Headline is over 70 characters.');
+    if (f.scope === 'local' && !f.district) return toast('Add the district.');
+    const changed = {}; for (const [k, v] of Object.entries(f)) if (v !== (c[k] ?? '')) changed[k] = v;
+    s.remove();
+    if (view === 'live') { const r = await call('newsroom_save', { p_card: c.id, p_fields: changed }); items[i] = { ...c, ...f }; render(); toast('Saved.'); }
+    else { await call('newsroom_publish', { p_card: c.id, p_fields: changed }); done('Fixed and approved.'); }
+  });
+};
+
+function sheet(html) {
+  const s = document.createElement('div'); s.className = 'sheet';
+  s.innerHTML = `<div class="in">${html}</div>`;
+  s.onclick = e => { if (e.target === s || e.target.hasAttribute('data-x')) s.remove(); };
+  document.body.append(s); return s;
+}
+
+boot();
+</script>
+</body></html>
