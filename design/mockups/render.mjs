@@ -8,7 +8,7 @@ const data = [];
 for (const c of pick) {
   let summary = '';
   try { const f = await (await fetch(`${base}/cards/${c.id}.json`)).json(); summary = (f.card.summary_en || '').split('. ').slice(0, 2).join('. '); } catch {}
-  data.push({ headline: c.headline, image: c.image_url, outlet: (c.outlet || 'The Hindu').split(':')[0], summary: summary.length > 170 ? summary.slice(0, 167) + '…' : summary });
+  data.push({ why: c.why_here || '', scope: c.scope, sources: c.source_count || 1, deckSummary: c.summary || '', headline: c.headline, image: c.image_url, outlet: (c.outlet || 'The Hindu').split(':')[0], summary: summary.length > 170 ? summary.slice(0, 167) + '…' : summary });
 }
 // prefer photo-led order: short headlines first for the big styles
 data.sort((a, b) => a.headline.length - b.headline.length);
