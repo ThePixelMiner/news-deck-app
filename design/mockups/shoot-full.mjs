@@ -7,8 +7,8 @@ const page = await ctx.newPage();
 await page.goto(url, { waitUntil: 'networkidle' });
 await page.waitForTimeout(9000);
 const swipe = async () => {
-  await page.mouse.move(195, 760); await page.mouse.down();
-  for (let k = 1; k <= 10; k++) await page.mouse.move(195, 760 - k * 35, { steps: 2 });
+  await page.mouse.move(195, 780); await page.mouse.down();
+  for (let k = 1; k <= 12; k++) await page.mouse.move(195, 780 - k * 45, { steps: 2 });
   await page.mouse.up(); await page.waitForTimeout(2200);
 };
 const n = Number(process.env.SHOTS ?? 8);
