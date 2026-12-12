@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Card styles, round 7</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;600;700;800&family=Anek+Tamil:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141414;--paper:#F6F3EE;--mute:#5D5953;--line:#D9D3C9;--local:#FF4B2B;--tn:#FFC700;--india:#9B7BFF;--world:#3A7BFF}
+*{box-sizing:border-box}
+body{margin:0;background:#E7E2DA;font:15px/1.45 'Inter Tight',sans-serif;color:var(--ink);width:2280px;padding:56px 60px 64px}
+h1{font:400 64px/1 Anton,sans-serif;margin:0 0 6px;letter-spacing:.5px}
+.sub{font-size:20px;color:var(--mute);margin:0 0 40px}
+.row{display:grid;grid-template-columns:repeat(6,1fr);gap:36px}
+.col h2{font:800 22px/1.2 'Inter Tight';margin:18px 0 4px}
+.col p{margin:0;color:var(--mute);font-size:15.5px}
+.col .why{margin-top:8px;font-size:14px;color:var(--ink);font-weight:600}
+.phone{height:690px;border-radius:34px;background:var(--paper);padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.top{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px}
+.dot{width:20px;height:20px;border-radius:50%;background:var(--ink);display:grid;place-items:center}.dot:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--local)}
+.top .pill{margin-left:auto;border:1.5px solid var(--ink);border-radius:99px;padding:3px 9px;font-size:11px}
+.bar{height:3px;border-radius:9px;background:var(--line)}.bar i{display:block;height:100%;width:34%;background:var(--local);border-radius:9px}
+.card{flex:1;border-radius:22px;overflow:hidden;position:relative;background:var(--ink);color:#fff}
+.img{position:absolute;inset:0;background-size:cover;background-position:center}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(10,10,10,.88) 80%)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800}
+.chip b{width:9px;height:9px;border-radius:50%;background:var(--local)}
+.hl{font:400 30px/1.06 Anton,sans-serif;margin:8px 0 6px;letter-spacing:.2px}
+.meta{font-size:11px;opacity:.75}
+.bot{position:absolute;left:16px;right:16px;bottom:16px}
+.hint{font-size:11px;color:var(--mute);text-align:center;font-weight:600}
+/* 2 magazine */
+.mag{background:var(--paper);color:var(--ink)}
+.mag .img{bottom:44%}
+.mag .txt{position:absolute;left:0;right:0;bottom:0;height:44%;padding:14px 16px;border-top:4px solid var(--local)}
+.mag .why2{font-size:12.5px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px;border:1px solid var(--line)}
+.mag .why2 b{color:var(--local)}
+/* 3 explainer */
+.seg{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px}.seg i{flex:1;height:3px;background:rgba(255,255,255,.35);border-radius:3px}.seg i.on{background:#fff}
+.exp .panel{position:absolute;left:12px;right:12px;bottom:12px;background:var(--paper);color:var(--ink);border-radius:16px;padding:14px}
+.exp .k{font-size:11px;font-weight:800;color:var(--local);letter-spacing:.2px}
+.exp .panel .t{font-size:15px;font-weight:600;margin-top:4px;line-height:1.35}
+/* 4 quote */
+.q{background:var(--ink)}
+.q .img{right:0;left:38%;filter:grayscale(1) contrast(1.1)}
+.q .fade{position:absolute;inset:0;background:linear-gradient(90deg,var(--ink) 40%,rgba(20,20,20,.2) 75%)}
+.q .mark{font:400 120px/0.8 Anton;color:var(--tn);position:absolute;top:56px;left:14px}
+.q .quote{position:absolute;left:16px;right:30%;top:120px;font:400 26px/1.12 Anton}
+.q .who{position:absolute;left:16px;bottom:16px;font-size:12px}.q .who b{display:block;font-size:14px}
+/* 5 developing */
+.dev{background:var(--paper);color:var(--ink)}
+.dev .img{bottom:58%}
+.dev .live{position:absolute;top:12px;left:12px;background:var(--local);color:#fff;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800}
+.dev .tl{position:absolute;top:44%;left:0;right:0;bottom:0;padding:12px 16px}
+.dev .hl{font-size:24px;color:var(--ink);margin:0 0 10px}
+.dev ol{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.dev li{position:relative;margin:0 0 10px;font-size:12.5px;line-height:1.3}
+.dev li:before{content:"";position:absolute;left:-20px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dev li.now:before{background:var(--local)}
+.dev li time{display:block;font-weight:800;font-size:11px;color:var(--mute)}
+/* 6 video */
+.vid .play{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);width:74px;height:74px;border-radius:50%;background:rgba(246,243,238,.92);display:grid;place-items:center}
+.vid .play:after{content:"";border-left:22px solid var(--ink);border-top:14px solid transparent;border-bottom:14px solid transparent;margin-left:6px}
+.vid .cc{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);border-radius:8px;padding:4px 8px;font-size:11px;font-weight:700}
+.vid .ch{display:flex;gap:6px;align-items:center;font-size:11px;font-weight:700;margin-top:6px}.vid .ch i{width:16px;height:16px;border-radius:50%;background:#e33}
+.inter{margin-top:42px;display:grid;grid-template-columns:repeat(5,1fr);gap:20px}
+.inter div{background:var(--paper);border-radius:18px;padding:16px 18px}
+.inter b{display:block;font-size:17px;margin-bottom:4px}
+.inter span{color:var(--mute);font-size:14.5px}
+.note{margin-top:22px;color:var(--mute);font-size:14px}
+</style></head><body>
+<h1>Fresher cards, same serious look</h1>
+<p class="sub">Six card styles for the deck, each made for a kind of story. Real headlines and photos from today's feed; the extra lines are written as samples.</p>
+<div class="row" id="row"></div>
+<div class="inter">
+  <div><b>Slow zoom</b><span>Photos drift gently (Ken Burns) so the deck never feels static.</span></div>
+  <div><b>Tap through</b><span>Tap the right edge to step through What, Why it matters, What next, without opening.</span></div>
+  <div><b>Count-up</b><span>Number cards count up to the figure as they land.</span></div>
+  <div><b>Hold to save</b><span>Long-press saves a story for later, with a small haptic.</span></div>
+  <div><b>Muted autoplay</b><span>Video cards play muted with captions; tap for sound.</span></div>
+</div>
+<p class="note">Mock-up for choosing. Card text beyond the headline is sample copy.</p>
+<script>
+const D = window.DATA || [];
+const g = i => D[i % Math.max(D.length,1)] || {headline:'Heavy rain in Chennai: schools shut on Friday', image:'', outlet:'The Hindu', summary:''};
+const top = `<div class="top"><span class="dot"></span>Name pending<span class="pill">● Chennai</span></div><div class="bar"><i></i></div>`;
+const img = c => `<div class="img" style="background-image:url('${c.image}')"></div>`;
+const S = [
+ ['Full-bleed photo','The everyday card: the photo is the story, headline sits low.','For most stories.',
+  c=>`<div class="card">${img(c)}<div class="shade"></div><div class="bot"><span class="chip"><b></b>Chennai</span><div class="hl">${c.headline}</div><div class="meta">${c.outlet} · 20 min ago · 2 sources</div></div></div>`],
+ ['Magazine','Photo on top, a paper panel with the headline and one line on why it matters to you.','For civic and local news.',
+  c=>`<div class="card mag">${img(c)}<div class="txt"><span class="chip" style="background:#141414;color:#F6F3EE"><b></b>Chennai</span><div class="hl" style="font-size:25px">${c.headline}</div><div class="why2"><b>Why it matters here:</b> Roads near Anna Salai close from 9 PM; buses take the Mount Road diversion.</div></div></div>`],
+ ['Explainer','Three steps inside one card: tap through What, Why it matters, What next.','For complex stories.',
+  c=>`<div class="card exp">${img(c)}<div class="seg"><i class="on"></i><i class="on"></i><i></i></div><div class="panel"><div class="k">WHY IT MATTERS · 2 of 3</div><div class="t">${c.summary || 'The change affects about 4 lakh daily commuters and starts Monday.'}</div><div class="meta" style="color:#5D5953;margin-top:8px">${c.outlet} · tap right for What next</div></div></div>`],
+ ['Quote','Who said what, in their exact words, with the speaker large.','For politics and statements.',
+  c=>`<div class="card q">${img(c)}<div class="fade"></div><span class="chip" style="position:absolute;top:14px;left:14px"><b style="background:#141414;box-shadow:inset 4px 0 #fff"></b>Politics</span><div class="mark">“</div><div class="quote">We will complete the work before the monsoon ends.</div><div class="who"><b>Minister, Public Works</b>Assembly, today · quote checked against 2 reports</div></div>`],
+ ['Developing','A live story as a timeline: what changed, hour by hour, newest on top.','For unfolding events.',
+  c=>`<div class="card dev">${img(c)}<span class="live">● LIVE · updated 4 min ago</span><div class="tl"><div class="hl">${c.headline}</div><ol><li class="now"><time>12:40</time>Schools shut in 4 districts</li><li><time>10:05</time>Red alert issued for the coast</li><li><time>07:30</time>Overnight rain: 118 mm in Chennai</li></ol></div></div>`],
+ ['Video','A news-channel clip plays muted inside the card, with captions.','When an official video exists.',
+  c=>`<div class="card vid">${img(c)}<div class="shade"></div><span class="cc">CC · 0:48</span><div class="play"></div><div class="bot"><div class="hl" style="font-size:26px">${c.headline}</div><div class="ch"><i></i>Official news channel on YouTube</div></div></div>`],
+];
+document.getElementById('row').innerHTML = S.map((s,i)=>`<div class="col"><div class="phone">${top}${s[3](g(i))}<div class="hint">Swipe for next · Tap to read</div></div><h2>${i+1}. ${s[0]}</h2><p>${s[1]}</p><div class="why">${s[2]}</div></div>`).join('');
+</script></body></html>

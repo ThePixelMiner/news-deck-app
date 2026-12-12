@@ -1,0 +1,23 @@
+name: Render design mock-up
+# By hand: renders design/mockups/cards.html with live headlines and photos, uploads the PNG.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: design/mockups
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm init -y >/dev/null && npm i playwright@1 && npx playwright install --with-deps chromium
+      - run: node render.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mockup
+          path: design/mockups/card-styles.png
