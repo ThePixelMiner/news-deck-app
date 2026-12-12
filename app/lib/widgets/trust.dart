@@ -26,6 +26,7 @@ class CheckChip extends StatelessWidget {
     final (String text, Color bg, Color fg) = switch (c['status']) {
       'false' => (tamil ? '✕ உண்மை சரிபார்ப்பில் பொய்' : '✕ Fact-checkers rate this false', const Color(0xFFFFE3DD), const Color(0xFFC2290E)),
       'misleading' => (tamil ? '! தவறாக வழிநடத்தும் என சரிபார்ப்பு' : '! Fact-checkers say misleading', const Color(0xFFFFF2CC), const Color(0xFF8A6400)),
+      'related' => (tamil ? 'ⓘ இது தொடர்பான போலிப் பதிவு சரிபார்க்கப்பட்டது' : 'ⓘ Fact-check on a related viral post', const Color(0xFFE3ECFF), const Color(0xFF2A5BD7)),
       'confirmed' => (tamil ? '✓ $n ஊடகங்கள் உறுதி' : '✓ $n outlets report the same', const Color(0xFFE2F4EA), const Color(0xFF1E9E5A)),
       _ => (tamil ? '! 1 மூலம் மட்டும்' : '! 1 source only, not yet confirmed', const Color(0xFFFFF2CC), const Color(0xFF8A6400)),
     };
