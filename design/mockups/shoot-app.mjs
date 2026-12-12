@@ -9,8 +9,8 @@ await page.waitForTimeout(9000);
 const n = Number(process.env.SHOTS ?? 10);
 for (let i = 0; i < n; i++) {
   await page.screenshot({ path: `shots/app-${String(i).padStart(2, '0')}.png` });
-  await page.mouse.move(195, 560); await page.mouse.down();
-  for (let k = 1; k <= 10; k++) await page.mouse.move(195 - k * 25, 560, { steps: 2 });
+  await page.mouse.move(195, 700); await page.mouse.down();
+  for (let k = 1; k <= 10; k++) await page.mouse.move(195, 700 - k * 30, { steps: 2 });
   await page.mouse.up();
   await page.waitForTimeout(1800);
 }
