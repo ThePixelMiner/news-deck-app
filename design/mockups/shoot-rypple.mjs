@@ -12,7 +12,7 @@ const swipe = async (wait = 2200) => {
   await page.mouse.up(); await page.waitForTimeout(wait);
 };
 const shot = n => page.screenshot({ path: `shots/r-${n}.png` });
-for (let i = 0; i < 5; i++) { await shot(`feed-${i}`); await swipe(); }
+for (let i = 0; i < 2; i++) { await shot(`feed-${i}`); await swipe(); }
 // open the story on screen
 await page.mouse.click(195, 400); await page.waitForTimeout(3500); await shot('opened');
 await page.mouse.wheel(0, 700); await page.waitForTimeout(1200); await shot('opened-2');
@@ -20,6 +20,7 @@ await page.mouse.wheel(0, -2000); await page.waitForTimeout(800); await page.mou
 // framing sheet from the feed bar (just above the pill bar)
 await page.mouse.click(200, 735); await page.waitForTimeout(3000); await shot('framing');
 await page.mouse.click(195, 60); await page.waitForTimeout(1200);
-for (let i = 0; i < 110; i++) await swipe(450);
+await page.mouse.click(345, 181); await page.waitForTimeout(1500); await shot('world');
+for (let i = 0; i < 30; i++) await swipe(350);
 await page.waitForTimeout(1500); await shot('caughtup');
 await browser.close();
