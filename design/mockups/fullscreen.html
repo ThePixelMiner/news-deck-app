@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Full-screen redesign</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141414;--paper:#F6F3EE;--mute:#5D5953;--line:#D9D3C9;--red:#FF4B2B;--tn:#FFC700;--violet:#9B7BFF}
+*{box-sizing:border-box}
+body{margin:0;background:#E7E2DA;font:15px/1.45 'Inter Tight',sans-serif;color:var(--ink);width:2280px;padding:50px 56px 50px}
+h1{font:400 62px/1 Anton,sans-serif;margin:0 0 6px;letter-spacing:.5px}
+.sub{font-size:20px;color:var(--mute);margin:0 0 30px}
+.row{display:grid;grid-template-columns:repeat(6,1fr);gap:30px}
+.col h2{font:800 20px/1.2 'Inter Tight';margin:16px 0 4px}.col p{margin:0;color:var(--mute);font-size:14.5px}
+.phone{position:relative;height:740px;border-radius:38px;overflow:hidden;background:var(--paper);box-shadow:0 18px 40px rgba(0,0,0,.16);border:6px solid #111}
+.sb{position:absolute;top:0;left:0;right:0;height:30px;display:flex;justify-content:space-between;padding:8px 20px 0;font-size:11px;font-weight:800;z-index:5}
+.prog{position:absolute;top:30px;left:14px;right:14px;height:2.5px;background:rgba(0,0,0,.12);border-radius:3px;z-index:5}.prog i{display:block;height:100%;width:30%;background:var(--red);border-radius:3px}
+.photo{position:absolute;top:0;left:0;right:0;height:43%;background-size:cover;background-position:center}
+.photo:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 30%)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800}
+.chip b{width:9px;height:9px;border-radius:50%;background:var(--red)}
+.onphoto{position:absolute;left:14px;bottom:12px;z-index:2}
+.body{position:absolute;top:43%;left:0;right:0;bottom:0;padding:16px 18px 0}
+.hl{font:400 25px/1.1 Anton,sans-serif;letter-spacing:.2px;margin:0 0 10px}
+.sum{font-size:15px;line-height:1.5;color:#222;margin:0}
+.why{margin-top:10px;font-size:13px;line-height:1.4;border-left:3px solid var(--red);padding-left:9px;color:#333}.why b{color:var(--red)}
+.foot{position:absolute;left:18px;right:18px;bottom:16px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--mute);font-weight:600}
+.ok{background:#E2F4EA;color:#1E9E5A;border-radius:99px;padding:3px 8px;font-weight:800;font-size:10.5px}
+.more{margin-left:auto;font-weight:800;color:var(--ink)}
+.ovtop{position:absolute;top:30px;left:0;right:0;background:rgba(246,243,238,.97);padding:10px 14px 10px;z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.bar{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.logo{width:22px;height:22px;border-radius:50%;background:var(--ink);display:grid;place-items:center}.logo:after{content:"";width:9px;height:9px;border-radius:50%;background:var(--red)}
+.pill{border:1.5px solid var(--ink);border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:800}.pill.dark{background:var(--ink);color:var(--paper)}
+.rings{display:flex;gap:10px;margin:12px 0 10px}.ring{width:54px;text-align:center;font-size:10px;font-weight:700}
+.ring i{display:block;width:50px;height:50px;border-radius:50%;border:2.5px solid var(--red);background-size:cover;background-position:center;margin:0 auto 4px;box-shadow:inset 0 0 0 2px var(--paper)}
+.chips{display:flex;gap:6px;overflow:hidden}.chips span{font-size:11.5px;font-weight:800;border-radius:99px;padding:5px 10px;border:1.5px solid var(--ink);white-space:nowrap}.chips .on{background:var(--ink);color:var(--paper)}
+.ovbot{position:absolute;bottom:0;left:0;right:0;background:rgba(20,20,20,.96);color:#fff;display:flex;justify-content:space-around;padding:12px 8px 18px;z-index:6;font-size:11px;font-weight:700;text-align:center}
+.ovbot div{display:flex;flex-direction:column;align-items:center;gap:4px}.ovbot s{text-decoration:none;font-size:18px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.25);z-index:4}
+.cover{position:absolute;inset:0;background:var(--ink);color:#fff;padding:52px 20px 20px;display:flex;flex-direction:column}
+.cover .big{font:400 40px/1.02 Anton,sans-serif;margin:8px 0 6px}
+.cover .rings .ring{color:#fff;width:auto}.cover .ring i{width:64px;height:64px;box-shadow:inset 0 0 0 2px var(--ink)}
+.top3 li{margin:0 0 10px;font-size:14px;line-height:1.35}.top3{padding-left:18px;margin:6px 0 0;color:#ddd}
+.num{position:absolute;top:0;left:0;right:0;height:43%;background:var(--tn);display:flex;flex-direction:column;justify-content:flex-end;padding:0 18px 14px}
+.num .n{font:400 92px/0.95 Anton,sans-serif}
+.vid .photo{height:52%}.vid .body{top:52%}
+.play{position:absolute;top:26%;left:50%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;z-index:3;font-size:24px}
+.cc{position:absolute;top:40px;right:12px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:800;border-radius:6px;padding:3px 6px;z-index:3}
+.before{position:absolute;inset:0;padding:34px 12px 10px;display:flex;flex-direction:column;gap:7px}
+.blk{border-radius:12px;background:#DCD5CA;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#6b655c}
+.blk.story{background:#2B2B2B;color:#fff;flex:1}
+.tag{position:absolute;right:10px;font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:99px;padding:3px 9px;z-index:9}
+.note{margin-top:20px;color:var(--mute);font-size:14px}
+</style></head><body>
+<h1>The story fills the screen</h1>
+<p class="sub">Like Inshorts, but native: one story per screen with the summary visible, no tap needed. Everything else hides until you tap. Real headlines and photos from today's feed.</p>
+<div class="row" id="row"></div>
+<p class="note">Mock-up for choosing. "Why it matters here" lines and numbers are from the live feed where available, otherwise sample copy.</p>
+<script>
+const D = window.DATA || [];
+const g = i => D[i % Math.max(D.length,1)] || {headline:'Heavy rain in Chennai: schools shut on Friday', image:'', outlet:'The Hindu', summary:'The India Meteorological Department has issued an orange alert for Chennai and three neighbouring districts. Schools will stay shut on Friday. Officials asked residents to avoid low-lying roads near the Adyar.'};
+const sb = '<div class="sb"><span>2:45</span><span>●●● 5G 82%</span></div>';
+const prog = '<div class="prog"><i></i></div>';
+const summ = c => (c.summary && c.summary.length > 60 ? c.summary : 'The India Meteorological Department has issued an orange alert for Chennai and three neighbouring districts. Schools will stay shut on Friday. Officials asked residents to avoid low-lying roads near the Adyar.');
+const story = (c, extra='') => `${sb}${prog}<div class="photo" style="background-image:url('${c.image}')"><span class="chip onphoto"><b></b>Chennai</span></div>
+  <div class="body"><div class="hl">${c.headline}</div><p class="sum">${summ(c)}</p>
+  <div class="why"><b>Why it matters here:</b> Commuters on the Mount Road stretch should plan for diversions this week.</div></div>
+  <div class="foot">${c.outlet} · 12 min · 3 sources <span class="ok">✓ Confirmed</span><span class="more">Tap for more ›</span></div>${extra}`;
+const S = [
+ ['Before','Today the story gets about half the screen. The header, rings, chips and hint take the rest.',
+  () => `${sb}<div class="before"><div class="blk" style="height:34px">Top bar</div><div class="blk" style="height:58px">Greeting + progress</div><div class="blk" style="height:78px">Topic rings</div><div class="blk" style="height:34px">Section chips</div><div class="blk story">Story ≈ 55%<br>headline only</div><div class="blk" style="height:26px">Hint line</div></div>`],
+ ['1. Story page','Edge-to-edge photo, headline, the 60-word summary and why it matters here. Swipe up for next.',
+  () => story(g(0)) + '<span class="tag" style="top:46%">Story = 100%</span>'],
+ ['2. Tap once','Controls slide in over the story: district, language, topic rings, sections, and share / save / sources below. Tap again to hide.',
+  () => story(g(1)) + `<div class="dim"></div><div class="ovtop"><div class="bar"><span class="logo"></span>Name pending<span class="pill" style="margin-left:auto">● Chennai ▾</span><span class="pill dark">த</span></div>
+   <div class="rings">${[2,3,4,5,6].map((k,i)=>`<div class="ring"><i style="background-image:url('${g(k).image}')"></i>${['Chennai','Politics','Weather','Cinema','World'][i]}</div>`).join('')}</div>
+   <div class="chips"><span class="on">All</span><span>Chennai</span><span>Tamil Nadu</span><span>India</span><span>World</span><span>Sports</span></div></div>
+   <div class="ovbot"><div><s>↗</s>Share</div><div><s>♡</s>Save</div><div><s>≡</s>Sources</div><div><s>◐</s>How they tell it</div></div>`],
+ ['3. Edition cover','The first screen of each edition: greeting, how much is new, the topic rings, and the top 3 stories. Swipe up to start.',
+  () => `${sb}<div class="cover"><div style="font-size:12px;font-weight:800;color:#FF4B2B;letter-spacing:.5px">AFTERNOON EDITION · SAT 12 DEC</div>
+   <div class="big">Good afternoon, Chennai</div><div style="color:#bbb;font-size:13.5px">31 new stories · about 6 min to catch up</div>
+   <div class="rings" style="margin-top:20px">${[2,3,4,5].map((k,i)=>`<div class="ring"><i style="background-image:url('${g(k).image}')"></i>${['Chennai','Politics','Weather','Cinema'][i]}</div>`).join('')}</div>
+   <div style="font-size:11.5px;font-weight:800;color:#888;margin-top:14px;letter-spacing:.5px">TOP 3 RIGHT NOW</div>
+   <ol class="top3">${[0,1,7].map(k=>`<li>${g(k).headline}</li>`).join('')}</ol>
+   <div style="margin-top:auto;text-align:center;font-weight:800;font-size:13px">↑ Swipe up to start</div></div>`],
+ ['4. Number story','Same page, but when one figure is the story, it takes the photo\'s place, in the scope colour.',
+  () => `${sb}${prog}<div class="num"><span class="chip" style="align-self:flex-start;margin-bottom:auto;margin-top:44px"><b style="background:#141414"></b>Tamil Nadu</span><div class="n">₹7,140</div><div style="font-weight:800;font-size:13px">per gram of 22-carat gold today</div></div>
+   <div class="body"><div class="hl">${g(8).headline}</div><p class="sum">${summ(g(8))}</p></div><div class="foot">${g(8).outlet} · 30 min · 2 sources <span class="ok">✓ Confirmed</span><span class="more">Tap for more ›</span></div>`],
+ ['5. Video story','The clip plays muted in the top half, with captions. Tap for sound. The summary stays readable below.',
+  () => `<div class="vid">${sb}${prog}<div class="photo" style="background-image:url('${g(9).image}')"><span class="chip onphoto"><b style="background:#3A7BFF"></b>World</span></div><div class="play">▶</div><div class="cc">CC · muted</div>
+   <div class="body"><div class="hl">${g(9).headline}</div><p class="sum">${summ(g(9)).split('. ').slice(0,2).join('. ')}.</p></div>
+   <div class="foot">India Today · YouTube · 8 min <span class="more">Tap for more ›</span></div></div>`],
+];
+document.getElementById('row').innerHTML = S.map(s=>`<div class="col"><div class="phone">${s[2]()}</div><h2>${s[0]}</h2><p>${s[1]}</p></div>`).join('');
+</script></body></html>
