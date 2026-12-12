@@ -6,7 +6,7 @@ class DeckCard {
   final DateTime createdAt;
   // Style lines (any may be missing): why it matters here, three steps (what / why / next), a quote,
   // a live timeline, a news-channel video.
-  final String? whyHere, quote, quoteBy;
+  final String? whyHere, quote, quoteBy, summary;
   final List<String>? steps;
   final List<({String time, String text})>? timeline;
   final Map<String, dynamic>? video;
@@ -32,6 +32,7 @@ class DeckCard {
         sourceCount = j['source_count'] ?? 0,
         createdAt = DateTime.parse(j['created_at']),
         whyHere = j['why_here'],
+        summary = j['summary'],
         quote = j['quote'],
         quoteBy = j['quote_by'],
         steps = (j['steps'] as List?)?.cast<String>(),

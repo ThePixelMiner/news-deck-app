@@ -5,7 +5,9 @@ import '../api.dart';
 import '../location.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'package:share_plus/share_plus.dart';
 import '../widgets/card_deck.dart';
+import '../widgets/story_feed.dart';
 import '../widgets/cards.dart';
 import 'opened_card.dart';
 import 'ring_viewer.dart';
@@ -58,6 +60,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _reload() => setState(() {
         read = 0;
+        cur = -1;
+        controls = false;
         load = _load();
       });
 
@@ -214,74 +218,208 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _ => cards.where((c) => c.topic == s).toList(),
       };
 
+  // The current story (-1 on the edition cover) and whether the controls are showing.
+  int cur = -1;
+  bool controls = false;
+  final feedKey = GlobalKey<StoryFeedState>();
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: FutureBuilder(
-            future: load,
-            builder: (context, snap) {
-              if (snap.hasError) return _error();
-              final loading = !snap.hasData;
-              final (rings, all) = snap.data ?? (const <Ring>[], const <DeckCard>[]);
-              final cards = _filter(all, section);
-              assignLayouts(cards);
-              return Column(children: [
-                _bar(),
-                _edition(all, cards, loading),
-                SizedBox(height: 92, child: loading ? _ringsSkeleton() : _rings(rings)),
-                if (!loading) _chips(all),
-                Expanded(
-                  child: Stack(children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-                    child: loading
-                        ? const DeckSkeleton()
-                        : CardDeck(
-                            key: ValueKey('$district-$tamil-$section-${loadedAt.millisecondsSinceEpoch}'),
-                            cards: cards,
-                            district: district,
-                            tamil: tamil,
-                            onOpen: _open,
-                            onIndex: (i) {
-                              setState(() => read = i);
-                              _prefetch(cards, i + 1);
-                            },
-                            onRefresh: _reload,
-                            onSave: _save,
-                          ),
-                  ),
-                  if (pendingNew > 0)
-                    Positioned(
-                      top: 18, left: 0, right: 0,
-                      child: Center(child: Material(
-                        color: Brand.local,
-                        shape: const StadiumBorder(),
-                        elevation: 4,
-                        child: InkWell(
-                          customBorder: const StadiumBorder(),
-                          onTap: _showPending,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            child: Text(t('↑ $pendingNew new stories', '↑ $pendingNew புதிய செய்திகள்'),
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
-                          ),
-                        ),
-                      )),
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      backgroundColor: Brand.paper,
+      body: FutureBuilder(
+        future: load,
+        builder: (context, snap) {
+          if (snap.hasError) return SafeArea(child: _error());
+          final loading = !snap.hasData;
+          final (rings, all) = snap.data ?? (const <Ring>[], const <DeckCard>[]);
+          final cards = _filter(all, section);
+          assignLayouts(cards);
+          final story = cur >= 0 && cur < cards.length ? cards[cur] : null;
+          final progress = cards.isEmpty ? 0.0 : ((cur + 1) / cards.length).clamp(0.0, 1.0);
+          return Stack(children: [
+            // The story fills the screen. Everything else waits behind a tap.
+            Positioned.fill(
+              child: loading
+                  ? SafeArea(child: Padding(padding: const EdgeInsets.all(18), child: const DeckSkeleton()))
+                  : StoryFeed(
+                      key: feedKey,
+                      cards: cards,
+                      cover: _cover(rings, all, cards, top),
+                      district: district,
+                      tamil: tamil,
+                      topInset: top,
+                      onOpen: _open,
+                      onTap: () => setState(() => controls = !controls),
+                      onIndex: (i) {
+                        setState(() {
+                          cur = i;
+                          read = i < 0 ? 0 : i;
+                          controls = false;
+                        });
+                        if (i >= 0) _prefetch(cards, i + 1);
+                      },
+                      onRefresh: _reload,
+                      onSave: _save,
                     ),
-                  ]),
+            ),
+            // A hairline that fills as you read.
+            if (!loading && cur >= 0)
+              Positioned(
+                top: top, left: 0, right: 0,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: progress),
+                  duration: const Duration(milliseconds: 300),
+                  builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 2.5, backgroundColor: Colors.transparent, color: Brand.local),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    loading || read >= cards.length ? ' ' : '${read + 1} / ${cards.length}  ·  ${t('Swipe up for next · down to go back', 'மேலே ஸ்வைப்: அடுத்தது · கீழே: முந்தையது')}',
-                    style: const TextStyle(fontSize: 12.5, color: Brand.mute, fontWeight: FontWeight.w600),
+              ),
+            // Tap once: the controls slide in. Tap again: gone.
+            Positioned(
+              top: 0, left: 0, right: 0,
+              child: IgnorePointer(
+                ignoring: !controls,
+                child: AnimatedSlide(
+                  offset: controls ? Offset.zero : const Offset(0, -1),
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  child: Container(
+                    padding: EdgeInsets.only(top: top, bottom: 8),
+                    decoration: const BoxDecoration(color: Brand.paper, boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 18)]),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      _bar(),
+                      if (rings.isNotEmpty) SizedBox(height: 92, child: _rings(rings)),
+                      if (!loading) _chips(all),
+                    ]),
                   ),
                 ),
-              ]);
-            },
+              ),
+            ),
+            if (story != null)
+              Positioned(
+                left: 0, right: 0, bottom: 0,
+                child: IgnorePointer(
+                  ignoring: !controls,
+                  child: AnimatedSlide(
+                    offset: controls ? Offset.zero : const Offset(0, 1),
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(8, 6, 8, bottom + 6),
+                      decoration: const BoxDecoration(color: Brand.ink),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                        _action(Icons.ios_share, t('Share', 'பகிர்'), () => _share(story)),
+                        _action(saved.contains(story.id) ? Icons.bookmark : Icons.bookmark_border,
+                            saved.contains(story.id) ? t('Saved', 'சேமித்தது') : t('Save', 'சேமி'), () => _save(story)),
+                        _action(Icons.layers_outlined, t('${story.sourceCount} sources', '${story.sourceCount} ஆதாரங்கள்'), () => _open(story)),
+                        _action(Icons.balance, t('How they tell it', 'எப்படிச் சொல்கிறார்கள்'), () => _open(story)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            if (pendingNew > 0)
+              Positioned(
+                top: top + 12, left: 0, right: 0,
+                child: Center(child: Material(
+                  color: Brand.local,
+                  shape: const StadiumBorder(),
+                  elevation: 4,
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: _showPending,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      child: Text(t('↑ $pendingNew new stories', '↑ $pendingNew புதிய செய்திகள்'),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                    ),
+                  ),
+                )),
+              ),
+          ]);
+        },
+      ),
+    );
+  }
+
+  Widget _action(IconData icon, String label, VoidCallback onTap) => Expanded(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: Colors.white, size: 22),
+              const SizedBox(height: 4),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700)),
+            ]),
           ),
         ),
       );
+
+  void _share(DeckCard c) => SharePlus.instance.share(ShareParams(text: '${c.headline}${c.summary == null ? '' : '\n\n${c.summary}'}'));
+
+  // The edition cover: what's new for you, how long it takes, the trending topics and the top three.
+  Widget _cover(List<Ring> rings, List<DeckCard> all, List<DeckCard> cards, double top) {
+    final h = DateTime.now().hour;
+    final greet = h >= 5 && h < 12
+        ? t('Good morning', 'காலை வணக்கம்')
+        : h >= 12 && h < 17
+            ? t('Good afternoon', 'மதிய வணக்கம்')
+            : h >= 17 && h < 22
+                ? t('Good evening', 'மாலை வணக்கம்')
+                : t('Tonight in', 'இன்றிரவு');
+    final today = all.where((c) => DateTime.now().difference(c.createdAt).inHours < 24).length;
+    final mins = (cards.length * 12 / 60).ceil().clamp(1, 99);
+    return Container(
+      color: Brand.paper,
+      padding: EdgeInsets.only(top: top),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _bar(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(greet.endsWith('in') || greet == 'இன்றிரவு' ? '$greet $district' : '$greet,\n$district', style: Brand.headline(40, tamil: tamil)),
+            const SizedBox(height: 8),
+            Text(
+              offline
+                  ? t('Offline · edition from ${_hm(editionAt)}', 'இணையம் இல்லை · ${_hm(editionAt)} பதிப்பு')
+                  : t('$today new today · about $mins min to catch up', 'இன்று $today புதியவை · சுமார் $mins நிமிடம்'),
+              style: const TextStyle(fontSize: 15, color: Brand.mute, fontWeight: FontWeight.w600),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        if (rings.isNotEmpty) SizedBox(height: 92, child: _rings(rings)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 6),
+          child: Text(t('TOP RIGHT NOW', 'இப்போது முக்கியம்'), style: const TextStyle(fontSize: 12, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: Brand.mute)),
+        ),
+        for (final (i, c) in cards.take(3).indexed)
+          InkWell(
+            onTap: () => _open(c),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 26, child: Text('${i + 1}', style: Brand.headline(22, color: Brand.scope(c.scope)))),
+                Expanded(child: Text(c.headline, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700))),
+              ]),
+            ),
+          ),
+        const Spacer(),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 28),
+            child: Column(children: [
+              const Icon(Icons.keyboard_arrow_up, size: 30),
+              Text(t('Swipe up to start', 'தொடங்க மேலே ஸ்வைப் செய்யுங்கள்'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
 
   Widget _bar() => Padding(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
@@ -321,46 +459,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
 
-  // "Good evening, Chennai" + how much is new + a bar that fills as you read.
-  Widget _edition(List<DeckCard> all, List<DeckCard> cards, bool loading) {
-    final h = DateTime.now().hour;
-    final greet = h >= 5 && h < 12
-        ? t('Good morning', 'காலை வணக்கம்')
-        : h >= 12 && h < 17
-            ? t('Good afternoon', 'மதிய வணக்கம்')
-            : h >= 17 && h < 22
-                ? t('Good evening', 'மாலை வணக்கம்')
-                : t('Tonight in', 'இன்றிரவு');
-    final today = all.where((c) => DateTime.now().difference(c.createdAt).inHours < 24).length;
-    final mins = (cards.length * 12 / 60).ceil().clamp(1, 99);
-    final progress = cards.isEmpty ? 0.0 : (read / cards.length).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(greet.endsWith('in') || greet == 'இன்றிரவு' ? '$greet $district' : '$greet, $district', style: Brand.headline(26, tamil: tamil)),
-        const SizedBox(height: 4),
-        Text(
-          loading
-              ? t("Getting today's news…", 'இன்றைய செய்திகள் வருகின்றன…')
-              : offline
-                  ? t('Offline · edition from ${_hm(editionAt)}', 'இணையம் இல்லை · ${_hm(editionAt)} பதிப்பு')
-                  : t('$today new today · about $mins min to catch up', 'இன்று $today புதியவை · சுமார் $mins நிமிடம்'),
-          style: const TextStyle(fontSize: 13.5, color: Brand.mute, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: progress),
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 4, backgroundColor: Brand.line, color: Brand.local),
-          ),
-        ),
-      ]),
-    );
-  }
-
   Widget _chips(List<DeckCard> all) {
     final secs = _sections(all);
     return SizedBox(
@@ -385,6 +483,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onTap: () => setState(() {
                 section = id;
                 read = 0;
+                cur = -1;
               }),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
