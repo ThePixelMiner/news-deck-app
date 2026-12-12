@@ -1,0 +1,137 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Tamil:wght@500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2280px;background:#ECE8E1;font-family:'Inter Tight','Noto Sans Tamil',sans-serif;color:#1C1B19;padding:56px 60px 50px}
+.ta{font-family:'Anek Tamil','Noto Sans Tamil',sans-serif}
+h1{font-size:54px;font-weight:800;letter-spacing:-1px}
+.lead{font-size:23px;color:#6B665E;margin-top:8px;max-width:1700px;line-height:1.4}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:44px 50px;margin-top:38px}
+.dir{display:flex;gap:18px;background:#F5F2EC;border-radius:30px;padding:26px}
+.ph{width:320px;height:692px;border-radius:42px;overflow:hidden;position:relative;box-shadow:0 14px 40px rgba(0,0,0,.14);flex:none;border:7px solid #1C1B19;background:#FBFAF7}
+.cap{font-size:15px;font-weight:700;color:#6B665E;margin-top:9px;text-align:center}
+.info{flex:1;padding:6px 4px 0 10px}
+.info .from{font-size:15px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#B0533C}
+.info h2{font-size:34px;font-weight:800;letter-spacing:-.5px;margin-top:6px;line-height:1.05}
+.info .what{font-size:19px;line-height:1.45;color:#45423D;margin-top:14px}
+.info ul{list-style:none;margin-top:16px}
+.info li{font-size:17px;line-height:1.4;padding:6px 0 6px 26px;position:relative;color:#2E2C28}
+.info li:before{content:'';position:absolute;left:4px;top:14px;width:9px;height:9px;border-radius:50%;background:#1C1B19}
+.info .risk{margin-top:14px;font-size:15.5px;color:#6B665E;line-height:1.4;border-top:1.5px dashed #D5CFC4;padding-top:12px}
+.status{height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12.5px;font-weight:700;position:relative;z-index:3}
+.img{background-size:cover;background-position:center;background-color:#CFC8BC}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.clamp4{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+/* soft base */
+.soft .photo{margin:4px 12px 0;height:250px;border-radius:22px;position:relative}
+.soft .body{padding:18px 20px 0}
+.meta{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#8A847A;font-weight:600}
+.meta i{width:8px;height:8px;border-radius:50%;background:#E0643F}
+.soft h3{font-size:21px;font-weight:700;line-height:1.3;margin-top:8px}
+.soft p{font-size:15px;line-height:1.6;color:#45423D;margin-top:8px}
+/* 1 share */
+.sharebtn{position:absolute;left:16px;right:16px;bottom:18px;display:flex;gap:8px}
+.sharebtn span{flex:1;text-align:center;border-radius:16px;padding:13px 6px;font-weight:700;font-size:14px;border:1.5px solid #DDD7CD;background:#fff}
+.sharebtn span.go{flex:1.6;background:#1F8F5B;color:#fff;border-color:#1F8F5B}
+.chat{background:#E9E3D8;height:100%;position:relative}
+.chat .bar{background:#1E5A46;color:#fff;padding:40px 16px 12px;font-weight:700;font-size:15px}
+.chat .bar small{display:block;font-weight:500;opacity:.8;font-size:12px}
+.bub{margin:12px 12px 0 52px;background:#DCF2D0;border-radius:14px 4px 14px 14px;padding:6px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.bub .card{background:#FBFAF7;border-radius:10px;overflow:hidden}
+.bub .card .pi{height:130px}
+.bub .card .t{margin:10px 11px 4px;font-size:15px;font-weight:700;line-height:1.3}
+.bub .card .s{padding:0 11px 10px;font-size:11px;color:#8A847A;font-weight:600;display:flex;justify-content:space-between}
+.bub .tx{font-size:12.5px;padding:6px 6px 2px;color:#1C1B19}
+.bub .tm{font-size:10px;color:#6B8A72;text-align:right;padding:0 4px}
+.bub.in{margin:12px 52px 0 12px;background:#fff;border-radius:4px 14px 14px 14px}
+/* 2 shorts */
+.sh{background:#000;color:#fff}
+.sh .full{position:absolute;inset:0}
+.sh .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.88) 78%)}
+.sh .tabs{position:absolute;top:40px;left:0;right:0;text-align:center;font-size:14px;font-weight:700;z-index:2}.sh .tabs span{opacity:.6;margin:0 9px}.sh .tabs b{border-bottom:2px solid #fff;padding-bottom:3px;margin:0 9px}
+.sh .txt{position:absolute;left:16px;right:70px;bottom:30px;z-index:2}
+.sh h3{font-size:21px;font-weight:700;line-height:1.3;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.sh .capt{margin-top:10px;font-size:14px;line-height:1.5;color:#eee}
+.sh .src{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;margin-bottom:10px}
+.sh .src i{width:24px;height:24px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
+.sh .rail{position:absolute;right:10px;bottom:40px;display:flex;flex-direction:column;gap:18px;align-items:center;z-index:2}
+.sh .rail div{text-align:center;font-size:11px;font-weight:700}
+.sh .rail div b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);font-size:20px;margin-bottom:4px}
+.sh .play{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;font-size:26px;z-index:2}
+.sh .bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.25);z-index:2}.sh .bar i{display:block;width:38%;height:3px;background:#fff}
+/* 3 TV band */
+.tv .photo{height:300px;position:relative}
+.tv .live{position:absolute;top:44px;left:14px;background:#C8102E;color:#fff;font-weight:800;font-size:12px;padding:5px 10px;border-radius:6px;letter-spacing:.5px}
+.tv .band{background:#14213D;color:#fff;padding:14px 18px 16px;margin-top:-34px;position:relative;margin-left:12px;margin-right:12px;border-radius:14px}
+.tv .band .k{display:inline-block;background:#F2B705;color:#14213D;font-weight:800;font-size:12px;padding:3px 8px;border-radius:4px;margin-bottom:8px}
+.tv .band h3{font-size:21px;line-height:1.28;font-weight:800}
+.tv .body{padding:14px 20px 0}
+.tv p{font-size:15px;line-height:1.6;color:#45423D}
+.tick{position:absolute;left:0;right:0;bottom:0;height:46px;background:#F2B705;display:flex;align-items:center;overflow:hidden;font-weight:700;font-size:14px;color:#14213D}
+.tick b{background:#C8102E;color:#fff;height:100%;display:flex;align-items:center;padding:0 12px;flex:none;font-size:13px}
+.tick span{white-space:nowrap;padding-left:12px}
+.tvlist{padding:4px 14px}
+.tvrow{display:flex;gap:10px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid #EAE5DC}
+.tvrow .tm{font-size:12.5px;font-weight:800;color:#C8102E;width:46px;flex:none;padding-top:2px}
+.tvrow .t{font-size:15.5px;line-height:1.4;font-weight:600}
+/* 4 tiles */
+.tl{background:#F7F5F0}
+.tl .hd{padding:6px 18px 0;display:flex;justify-content:space-between;align-items:center}
+.tl .hd b{font-size:20px}.tl .hd span{font-size:12.5px;border:1.5px solid #1C1B19;border-radius:99px;padding:5px 10px;font-weight:700}
+.tl .top{margin:12px 14px 0;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 0 #E2DCD0}
+.tl .top .pi{height:128px}
+.tl .top .t{margin:10px 14px 12px;font-size:16px;font-weight:700;line-height:1.35}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;padding:16px 12px 0}
+.tile{text-align:center;font-size:12px;font-weight:700;line-height:1.25}
+.tile b{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;margin:0 auto 6px;font-size:24px}
+.util{margin:14px 14px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.util div{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 0 #E2DCD0}
+.util small{display:block;font-size:11.5px;color:#8A847A;font-weight:700}
+.util b{font-size:20px;display:block;margin-top:2px}
+.util em{font-style:normal;font-size:11.5px;font-weight:700;color:#1F8F5B}
+.mix{margin-top:40px;background:#1C1B19;color:#EDE8DF;border-radius:28px;padding:28px 36px;display:grid;grid-template-columns:280px 1fr;gap:30px;align-items:center}
+.mix h3{font-size:30px;font-weight:800;line-height:1.1}
+.mix p{font-size:20px;line-height:1.5}
+.mix p b{color:#fff}
+</style></head><body>
+<h1>Built on Soft photo: four ideas from apps people already use</h1>
+<div class="lead">Each one borrows a habit millions in Tamil Nadu have every day, and keeps the news serious. Tamil first, big type, everything reachable with one thumb. Shown with today's real Chennai stories.</div>
+<div class="grid" id="g"></div>
+<div class="mix"><h3>My pick: mix 1 + 2 + 4</h3><p><b>Home = tiles</b> (my district, TN, gold rate, rain, power cuts) with the top story on top. <b>Reading = Soft photo</b> that turns <b>full-screen like a Short</b> when the story has a video. <b>Every story has one big "Send to chats" button</b> that makes a clean picture card with the source on it. Borrow the <b>ticker from 3</b> only for live district alerts (rain, power, traffic).</p></div>
+<script>
+const T=(window.TA&&window.TA.length>=4)?window.TA:[
+ {headline:'சென்னையில் முதல் வெளிநாட்டு பல்கலைக்கழக வளாகம் திறப்பு',summary:'சென்னையில் முதல் வெளிநாட்டு பல்கலைக்கழக வளாகம் அதிகாரப்பூர்வமாகத் திறக்கப்பட்டுள்ளது. இது நகரின் உயர்கல்வித் துறையில் ஒரு முக்கிய மைல்கல்லாகும்.',why:'சென்னை மாணவர்களுக்கு உலகத்தரக் கல்வி.',image:'',outlet:'Times of India',sources:1,scope:'local'},
+ {headline:'வண்டலூர் T37 புலி தேடுதல் வேட்டை சர்வதேச ஊடகங்கள் கவனம்',summary:'வண்டலூர் பகுதியில் T37 புலியைத் தேடும் பணி சர்வதேச ஊடகங்களின் கவனத்தை ஈர்த்துள்ளது.',why:'வண்டலூர் மக்கள் பாதுகாப்பு.',image:'',outlet:'Vikatan',sources:2,scope:'local'},
+ {headline:'மின் பயன்பாடு கணக்கெடுப்பில் தாமதம்: உரிய நடவடிக்கை எடுக்க நுகர்வோர் கோரிக்கை',summary:'தமிழகத்தில் மின் பயன்பாடு கணக்கெடுப்பில் ஏற்படும் தாமதத்தால் நுகர்வோர் சிரமத்திற்கு உள்ளாகியுள்ளனர்.',why:'மின் கட்டணம் அதிகரிக்கலாம்.',image:'',outlet:'Dinamani',sources:1,scope:'tn'},
+ {headline:'ரஜினிகாந்த் பிறந்த நாள்: அரசியல் தலைவர்கள் வாழ்த்து',summary:'நடிகர் ரஜினிகாந்துக்கு அரசியல் தலைவர்கள் பிறந்தநாள் வாழ்த்து தெரிவித்துள்ளனர்.',why:'',image:'',outlet:'Dinamani',sources:1,scope:'tn'}];
+const vid=T.find(c=>c.video&&c.video.id);
+const pool=T.filter(c=>c.image);
+const at=i=>pool[i%Math.max(pool.length,1)]||T[i%T.length];
+const s0=at(0),s1=at(1),s2=at(2),s3=at(3),s4=at(4),s5=at(5);
+const img=u=>u?`background-image:url('${u}')`:'';
+const words=(t,n)=>{const w=(t||'').split(' ');return w.length<=n?t:w.slice(0,n).join(' ').replace(/[.,;:]+$/,'')+'…'};
+const st=(dark)=>`<div class="status" style="color:${dark?'#fff':'#1C1B19'}"><span>9:41</span><span>●●● ▮</span></div>`;
+const sc=s=>({local:'சென்னை',tn:'தமிழ்நாடு',india:'இந்தியா',world:'உலகம்'})[s]||'சென்னை';
+const dir=(from,name,what,phones,caps,pts,risk)=>`<div class="dir">${phones.map((p,i)=>`<div>${p}<div class="cap">${caps[i]}</div></div>`).join('')}<div class="info"><div class="from">${from}</div><h2>${name}</h2><div class="what">${what}</div><ul>${pts.map(p=>`<li>${p}</li>`).join('')}</ul><div class="risk"><b>Watch out:</b> ${risk}</div></div></div>`;
+// 1 share
+const p1a=`<div class="ph soft">${st()}<div class="photo img" style="${img(s0.image)}"></div><div class="body"><div class="meta"><i></i>${sc(s0.scope)} · ${s0.outlet}</div><h3 class="ta clamp3">${s0.headline}</h3><p class="clamp4">${s0.summary}</p></div><div class="sharebtn"><span>சேமி</span><span class="go">➤ நண்பர்களுக்கு அனுப்பு</span></div></div>`;
+const p1b=`<div class="ph"><div class="chat">${st(true)}<div class="bar" style="margin-top:-32px">குடும்பம் 👨‍👩‍👧<small>Amma, Appa, Priya, +4</small></div><div class="bub"><div class="card"><div class="pi img" style="${img(s0.image)}"></div><div class="t ta clamp3">${s0.headline}</div><div class="s"><span>${s0.outlet} · ${s0.sources} மூலம்</span><span>✓ சரிபார்த்தது</span></div></div><div class="tx">முழு செய்தி: app link</div><div class="tm">9:41 ✓✓</div></div><div class="bub in"><div class="tx">இது உண்மையா? 🤔</div></div><div class="bub"><div class="tx">ஆமா, 3 பேப்பர்ல வந்திருக்கு</div><div class="tm">9:42 ✓✓</div></div></div></div>`;
+// 2 shorts
+const vs=vid||s1;
+const p2a=`<div class="ph sh"><div class="full img" style="${vid?`background-image:url('https://i.ytimg.com/vi/${vid.video.id}/hqdefault.jpg')`:img(s1.image)}"></div><div class="shade"></div>${st(true)}<div class="tabs"><span>என் ஊர்</span><b>முக்கியம்</b><span>வீடியோ</span></div>${vid?'<div class="play">▶</div>':''}<div class="txt"><div class="src"><i>${(vs.outlet||'N')[0]}</i>${vs.outlet} · ${vs.sources} மூலம்</div><h3 class="ta clamp3">${vs.headline}</h3><div class="capt clamp3">${vs.summary}</div></div><div class="rail"><div><b>🔖</b>சேமி</div><div><b>➤</b>அனுப்பு</div><div><b>☰</b>மூலங்கள்</div><div><b>⚖</b>பார்வை</div></div><div class="bar"><i></i></div></div>`;
+const p2b=`<div class="ph sh"><div class="full img" style="${img(s2.image)}"></div><div class="shade"></div>${st(true)}<div class="tabs"><span>என் ஊர்</span><b>முக்கியம்</b><span>வீடியோ</span></div><div class="txt"><div class="src"><i>${(s2.outlet||'N')[0]}</i>${s2.outlet}</div><h3 class="ta clamp3">${s2.headline}</h3><div class="capt clamp3">${s2.why?('<b>ஏன் முக்கியம்:</b> '+s2.why):s2.summary}</div></div><div class="rail"><div><b>🔖</b>சேமி</div><div><b>➤</b>அனுப்பு</div><div><b>☰</b>மூலங்கள்</div><div><b>⚖</b>பார்வை</div></div><div class="bar"><i style="width:62%"></i></div></div>`;
+// 3 TV
+const tickTxt='தாம்பரம்: இன்று 10–2 மின் தடை  •  கனமழை எச்சரிக்கை: சென்னை, காஞ்சிபுரம்  •  OMR: போக்குவரத்து மாற்றம்';
+const p3a=`<div class="ph tv">${st()}<div class="photo img" style="margin-top:-32px;${img(s3.image)}"><div class="live">● நேரலை</div></div><div class="band"><div class="k ta">${sc(s3.scope)}</div><h3 class="ta clamp3">${s3.headline}</h3></div><div class="body"><p class="clamp4">${s3.summary}</p></div><div class="tick"><b class="ta">அவசரம்</b><span class="ta">${tickTxt}</span></div></div>`;
+const p3b=`<div class="ph tv">${st()}<div style="padding:6px 18px 6px;font-weight:800;font-size:19px" class="ta">இன்று சென்னையில் · நேரடி</div><div class="tvlist">${[s4,s5,s1,s0,s2].map((c,i)=>`<div class="tvrow"><div class="tm">${['9:38','9:20','8:55','8:30','8:02'][i]}</div><div class="t ta clamp2">${c.headline}</div></div>`).join('')}</div><div class="tick"><b class="ta">அவசரம்</b><span class="ta">${tickTxt}</span></div></div>`;
+// 4 tiles
+const tile=(e,c,l)=>`<div class="tile ta"><b style="background:${c}">${e}</b>${l}</div>`;
+const p4a=`<div class="ph tl">${st()}<div class="hd"><b class="ta">வணக்கம் 👋</b><span>📍 சென்னை ▾</span></div><div class="top"><div class="pi img" style="${img(s0.image)}"></div><div class="t ta clamp2">${s0.headline}</div></div><div class="tiles">${tile('📍','#FFE3D8','என் ஊர்')+tile('🏛','#FFF1C2','தமிழ்நாடு')+tile('🇮🇳','#E6DEFF','இந்தியா')+tile('🌍','#DCE8FF','உலகம்')+tile('🏏','#DDF3E4','விளையாட்டு')+tile('🎬','#FCE0EC','சினிமா')+tile('💼','#E9E5DC','வேலை')+tile('▶','#FFE0E0','வீடியோ')}</div><div class="util"><div><small class="ta">தங்கம் 22K / கிராம்</small><b>₹ —</b><em class="ta">இன்றைய விலை</em></div><div><small class="ta">சென்னை வானிலை</small><b>🌧 —°</b><em class="ta">மழை வாய்ப்பு</em></div></div></div>`;
+const p4b=`<div class="ph tl">${st()}<div class="hd"><b class="ta">என் ஊர் · சென்னை</b><span>✕</span></div><div class="util" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><div><small class="ta">மின் தடை</small><b style="font-size:16px">⚡ 2</b><em class="ta">பகுதிகள்</em></div><div><small class="ta">மழை</small><b style="font-size:16px">🌧 —</b><em class="ta">இன்று</em></div><div><small class="ta">பெட்ரோல்</small><b style="font-size:16px">⛽ —</b><em class="ta">லிட்டர்</em></div></div>${[s1,s4,s5].map(c=>`<div class="top" style="display:flex;gap:10px;padding:10px;align-items:center"><div class="img" style="width:74px;height:74px;border-radius:14px;flex:none;${img(c.image)}"></div><div class="ta clamp3" style="font-size:15px;font-weight:700;line-height:1.35">${c.headline}</div></div>`).join('')}</div>`;
+document.getElementById('g').innerHTML=
+ dir('From chat apps (WhatsApp)','1 · Made to forward','News already travels through family groups. Make every story a clean card people are proud to send, with the source and check on it.',[p1a,p1b],['Story: one big send button','How it lands in a family group'],['"Send to chats" makes a picture card, not a bare link','Source + "checked" mark travel with it, so it fights fake forwards','Every forward brings a new reader back'],'the card must stay honest; never crop the source off.')+
+ dir('From Shorts / Reels','2 · Swipe like a Short','Full-screen photo or video, the headline as a caption, actions on the right where thumbs already go.',[p2a,p2b],['Video story, muted autoplay','Photo story, same layout'],['Feels instantly familiar to every phone user','Videos play in place, no YouTube detour','Right rail: Save · Send · Sources · How they tell it'],'can feel like entertainment; keep captions factual and no music.')+
+ dir('From Tamil TV news','3 · The news band','The lower-third headline band and the yellow ticker every Tamil home knows from TV news.',[p3a,p3b],['Story with headline band','Live list for my city + ticker'],['Instantly says "news" to older readers','Ticker for real alerts only: power cut, rain, traffic','Live list shows the day as it happens'],'TV style can feel loud; one band colour, ticker only when something is live.')+
+ dir('From GPay / PhonePe','4 · Tiles for daily life','Big familiar tiles like a payments app, plus the things people check daily: gold rate, rain, power cuts.',[p4a,p4b],['Home: top story + tiles','My district: utilities first'],['Zero learning: tap a tile, read','Daily-use numbers bring people back every morning','Works for first-time smartphone users'],'utility data needs reliable free sources (gold, weather, TANGEDCO cuts).');
+</script></body></html>

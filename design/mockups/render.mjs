@@ -12,8 +12,11 @@ for (const c of pick) {
 }
 // prefer photo-led order: short headlines first for the big styles
 data.sort((a, b) => a.headline.length - b.headline.length);
+let ta = [];
+try { ta = (await (await fetch(`${base}/feed/chennai/ta/deck.json`)).json()).cards.filter(c => c.image_url && !/og-image|logo|emblem/i.test(c.image_url)).slice(0, 16)
+  .map(c => ({ headline: c.headline, summary: c.summary || '', why: c.why_here || '', image: c.image_url, outlet: (c.outlet || '').split(':')[0], sources: c.source_count || 1, scope: c.scope, video: c.video || null, topic: c.topic })); } catch {}
 const page_ = process.env.PAGE || 'cards.html';
-const html = readFileSync(new URL('./' + page_, import.meta.url), 'utf8').replace('<script>', `<script>window.DATA=${JSON.stringify(data).replace(/</g, '\\u003c')};</script><script>`);
+const html = readFileSync(new URL('./' + page_, import.meta.url), 'utf8').replace('<script>', `<script>window.DATA=${JSON.stringify(data).replace(/</g, '\\u003c')};window.TA=${JSON.stringify(ta).replace(/</g, '\\u003c')};</script><script>`);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 2280, height: 1300 }, deviceScaleFactor: 1 });
 await page.setContent(html, { waitUntil: 'networkidle' });
