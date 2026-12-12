@@ -6,6 +6,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/cards.dart';
 import '../widgets/video_player.dart';
+import '../widgets/trust.dart';
 
 /// The one opened-card layout: summary, two sides (politics), who's covering it, poll, sources, how it was made.
 /// Pull down (or tap ×) to close.
@@ -25,7 +26,6 @@ class OpenedCard extends StatelessWidget {
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
             final d = snap.data!;
             final c = d['card'] as Map<String, dynamic>;
-            final cov = (d['coverage'] as Map).cast<String, int>();
             final sources = (d['sources'] as List).cast<Map<String, dynamic>>();
             final checks = (c['checks'] ?? {}) as Map;
             final credit = deckCard?.imageCredit ?? c['image_credit'] as String?;
@@ -72,7 +72,10 @@ class OpenedCard extends StatelessWidget {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
                   sliver: SliverList.list(children: [
-                    Align(alignment: Alignment.centerLeft, child: ScopeBadge(c['scope'], district: district, tamil: tamil)),
+                    Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      ScopeBadge(c['scope'], district: district, tamil: tamil, dark: true),
+                      CheckChip(deckCard?.check, tamil: tamil),
+                    ]),
                     const SizedBox(height: 10),
                     Text(tamil ? c['headline_ta'] : c['headline_en'], style: Brand.headline(32, tamil: tamil)),
                     const SizedBox(height: 10),
@@ -100,7 +103,11 @@ class OpenedCard extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text('Record shows: ${c['record_shows']}'),
                       ])),
-                    _section("Who's covering it", _coverage(cov)),
+                    _section(tamil ? 'செய்திகள் எப்படிச் சொல்கின்றன' : 'How the reports tell it', FramingSection(
+                      sources: sources,
+                      tamil: tamil,
+                      onOutlet: (o) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MediaReportScreen(api: api, outlet: o, tamil: tamil))),
+                    )),
                     _section(tamil ? 'மூலங்கள் · முழு செய்தியைப் படிக்க' : 'Sources · read the full report', Column(children: [
                       for (final s in sources)
                         Padding(
@@ -152,17 +159,4 @@ class OpenedCard extends StatelessWidget {
       );
 
   // Sides are never party colours: near government = ink, neutral = grey, near opposition = white.
-  Widget _coverage(Map<String, int> cov) {
-    final parts = [('Near government', cov['govt'] ?? 0, Brand.ink), ('Neutral', cov['neutral'] ?? 0, const Color(0xFFA8A29A)), ('Near opposition', cov['opposition'] ?? 0, Colors.white)];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(
-        height: 14,
-        decoration: BoxDecoration(border: Border.all(color: Brand.ink, width: 1.5), borderRadius: BorderRadius.circular(99)),
-        clipBehavior: Clip.antiAlias,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final p in parts) if (p.$2 > 0) Expanded(flex: p.$2, child: ColoredBox(color: p.$3))]),
-      ),
-      const SizedBox(height: 8),
-      Wrap(spacing: 14, children: [for (final p in parts) Text('${p.$1} ${p.$2}', style: const TextStyle(fontSize: 12.5, color: Brand.mute))]),
-    ]);
-  }
 }

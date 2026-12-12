@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'video_player.dart';
+import 'trust.dart';
 import '../models.dart';
 import '../theme.dart';
 
@@ -91,6 +92,14 @@ class _CardFaceState extends State<CardFace> {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(fit: StackFit.expand, children: [_layout(), if (_flagged) Positioned(top: 14, right: 14, child: CheckChip(card.check, tamil: tamil))]),
+      );
+
+  // A story fact-checkers flagged wears its chip on the card itself, never just inside.
+  bool get _flagged => card.check?['status'] == 'false' || card.check?['status'] == 'misleading';
+
+  Widget _layout() => ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: switch (card.layout) {
           'number' => _number(),

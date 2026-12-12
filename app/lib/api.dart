@@ -22,4 +22,7 @@ class Api {
       [for (final r in (await _get('feed/${_slug(district)}/$lang/rings.json'))['rings']) Ring.fromJson(r)];
 
   Future<Map<String, dynamic>> card(String id) => _get('cards/$id.json');
+
+  /// Media report card data for every outlet.
+  Future<Map<String, dynamic>> media() => _get('media.json');
 }

@@ -10,6 +10,8 @@ class DeckCard {
   final List<String>? steps;
   final List<({String time, String text})>? timeline;
   final Map<String, dynamic>? video;
+  /// Hoax check: {status: false|misleading|confirmed|single, outlets, by, url}.
+  final Map<String, dynamic>? check;
   /// The layout shown in the deck: the card's own style, varied so plain photo cards don't run in a row.
   late String layout = style;
 
@@ -36,7 +38,8 @@ class DeckCard {
         timeline = (j['timeline'] as List?)
             ?.map((t) => (time: (t['time'] ?? '') as String, text: (t['text'] ?? '') as String))
             .toList(),
-        video = j['video'] as Map<String, dynamic>?;
+        video = j['video'] as Map<String, dynamic>?,
+        check = j['check'] as Map<String, dynamic>?;
 }
 
 /// Plain photo cards in a row take turns as magazine and explainer cards, when they have the lines for it.
