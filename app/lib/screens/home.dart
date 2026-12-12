@@ -6,7 +6,6 @@ import '../location.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'package:share_plus/share_plus.dart';
-import 'dart:ui' show ImageFilter;
 import '../widgets/card_deck.dart';
 import '../widgets/framing.dart';
 import '../widgets/trust.dart';
@@ -204,7 +203,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: id, district: district, tamil: tamil, deckCard: byId[id])));
 
   String t(String en, String ta) => tamil ? ta : en;
-  String _hm(DateTime? d) => d == null ? '' : '${d.hour}:${d.minute.toString().padLeft(2, '0')}';
 
   // Sections: your district, the state, the country, the world, and the big interest topics.
   List<(String, String)> _sections(List<DeckCard> cards) {
@@ -233,15 +231,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // Where you are in the edition, and which story is on screen.
   int cur = 0;
   final feedKey = GlobalKey<StoryFeedState>();
-  static const _months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  static const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-
-  String get _editionLine {
-    final n = DateTime.now();
-    final part = n.hour < 12 ? 'MORNING' : n.hour < 17 ? 'AFTERNOON' : 'EVENING';
-    return '${_days[n.weekday - 1]} ${n.day} ${_months[n.month - 1]} · $part EDITION';
-  }
-
   void _framing(DeckCard c) => showFramingSheet(context, api: widget.api, cardId: c.id);
 
   void _shareTop(List<DeckCard> cards) => SharePlus.instance.share(ShareParams(
@@ -251,10 +240,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    const headerH = 196.0; // masthead + rings + chips
-    final barH = 64 + bottom + 10;
+    const headerH = 52.0; // the slim top bar
     return Scaffold(
-      backgroundColor: Brand.ink,
+      backgroundColor: Colors.white,
       body: FutureBuilder(
         future: load,
         builder: (context, snap) {
@@ -263,18 +251,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           final (rings, all) = snap.data ?? (const <Ring>[], const <DeckCard>[]);
           final cards = _filter(all, section);
           assignLayouts(cards);
-          final done = !loading && cur >= cards.length;
-          final light = done; // the caught-up page is paper, so the overlay turns dark-on-light
           return Stack(children: [
             Positioned.fill(
               child: loading
-                  ? ColoredBox(color: Brand.paper, child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, headerH, 18, 90), child: const DeckSkeleton())))
+                  ? ColoredBox(color: Colors.white, child: Padding(padding: EdgeInsets.fromLTRB(18, top + headerH + 8, 18, 30), child: const DeckSkeleton()))
                   : StoryFeed(
                       key: feedKey,
                       cards: cards,
                       district: district,
                       top: top + headerH,
-                      bottom: barH,
+                      bottom: bottom,
                       onOpen: _open,
                       onFraming: _framing,
                       onShareTop: () => _shareTop(cards),
@@ -289,27 +275,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       onSave: _save,
                     ),
             ),
-            // Masthead, edition, progress, trending rings and sections, over the top of the photo.
-            Positioned(
-              top: 0, left: 0, right: 0,
-              child: IgnorePointer(
-                ignoring: false,
-                child: Padding(
-                  padding: EdgeInsets.only(top: top + 6),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    _masthead(cards, light),
-                    const SizedBox(height: 10),
-                    SizedBox(height: 78, child: _rings(rings, light)),
-                    if (!loading) _chips(all, light),
-                  ]),
-                ),
-              ),
-            ),
-            // The frosted pill bar.
-            Positioned(left: 16, right: 16, bottom: bottom + 10, child: _pillBar(all, light)),
+            Positioned(top: 0, left: 0, right: 0, child: _topBar(cards, all, rings, top, headerH)),
             if (pendingNew > 0)
               Positioned(
-                top: top + headerH + 4, left: 0, right: 0,
+                top: top + headerH + 10, left: 0, right: 0,
                 child: Center(child: Material(
                   color: Brand.ink,
                   shape: const StadiumBorder(),
@@ -330,104 +299,112 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _masthead(List<DeckCard> cards, bool light) {
-    final fg = light ? Brand.ink : Colors.white;
+  // Slim bar: wordmark, where you are in the edition, search, saved, and your district (opens the menu).
+  Widget _topBar(List<DeckCard> cards, List<DeckCard> all, List<Ring> rings, double top, double h) {
     final n = cards.length;
     final shown = n == 0 ? 0 : (cur + 1).clamp(1, n);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Rypple', style: Brand.serif(36, color: fg)),
-          const SizedBox(height: 3),
-          Text(offline ? 'OFFLINE · EDITION FROM ${_hm(editionAt)}' : _editionLine,
-              style: Brand.label(color: fg.withValues(alpha: .8), size: 10.5)),
-        ])),
-        if (n > 0)
-          SizedBox(
-            width: 70,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('$shown of $n', style: TextStyle(color: fg, fontSize: 12.5, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(9),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: (shown / n).clamp(0.0, 1.0)),
-                  duration: const Duration(milliseconds: 300),
-                  builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 3,
-                      backgroundColor: fg.withValues(alpha: .25), color: fg),
+    Widget btn(IconData i, VoidCallback onTap, String label) => Semantics(
+          button: true, label: label,
+          child: InkResponse(onTap: onTap, radius: 22, child: Padding(padding: const EdgeInsets.all(7), child: Icon(i, size: 22, color: Brand.ink))),
+        );
+    return Container(
+      color: Colors.white,
+      padding: EdgeInsets.only(top: top),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(
+          height: h - 3,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 8, 0),
+            child: Row(children: [
+              GestureDetector(onTap: () => feedKey.currentState?.toStart(), child: Text('Rypple', style: Brand.serif(26))),
+              const SizedBox(width: 10),
+              if (n > 0) Text(section == 'all' ? '$shown/$n' : '${_sections(all).firstWhere((s) => s.$1 == section, orElse: () => (section, section)).$2} · $shown/$n',
+                  style: const TextStyle(fontSize: 12.5, color: Brand.mute, fontWeight: FontWeight.w600)),
+              const Spacer(),
+              btn(Icons.search, () => _search(all), 'Search'),
+              btn(saved.isEmpty ? Icons.bookmark_border : Icons.bookmark, () => _savedSheet(all), 'Saved'),
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: () => _explore(all, rings),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(border: Border.all(color: Brand.ink, width: 1.4), borderRadius: BorderRadius.circular(99)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.place_outlined, size: 15),
+                    const SizedBox(width: 3),
+                    Text(district, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                    const Icon(Icons.expand_more, size: 16),
+                  ]),
                 ),
               ),
             ]),
           ),
+        ),
+        // A hairline that fills as you read.
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: n == 0 ? 0 : (shown / n).clamp(0.0, 1.0)),
+          duration: const Duration(milliseconds: 300),
+          builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 3, backgroundColor: const Color(0xFFF0ECE5), color: Brand.ink),
+        ),
       ]),
     );
   }
 
-  Widget _pillBar(List<DeckCard> all, bool light) {
-    Widget icon(IconData i, VoidCallback onTap, {bool on = false, String? label}) => Semantics(
-          button: true,
-          label: label,
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              width: 46, height: 46,
-              decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, shape: BoxShape.circle),
-              child: Icon(i, size: 22, color: on ? Brand.ink : Colors.white),
-            ),
-          ),
-        );
-    Widget frost(Widget child) => ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: (light ? Brand.ink : const Color(0xFF1C1C1C)).withValues(alpha: light ? .92 : .55),
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: Colors.white.withValues(alpha: .14)),
-              ),
-              child: child,
-            ),
-          ),
-        );
-    return Row(children: [
-      Expanded(child: frost(Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        icon(Icons.article_outlined, () => feedKey.currentState?.toStart(), on: true, label: 'Feed'),
-        icon(Icons.radio_button_checked, _explore, label: 'District and sections'),
-        icon(Icons.bar_chart_rounded, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MediaIndexScreen(api: widget.api))), label: 'Media report card'),
-        icon(saved.isEmpty ? Icons.bookmark_border : Icons.bookmark, () => _savedSheet(all), label: 'Saved'),
-      ]))),
-      const SizedBox(width: 10),
-      frost(icon(Icons.search, () => _search(all), label: 'Search')),
-    ]);
-  }
-
-  // District, language and the method, in one quiet sheet.
-  void _explore() => showModalBottomSheet(
+  // The menu: sections, trending topics, district, language, media report card, method.
+  void _explore(List<DeckCard> all, List<Ring> rings) => showModalBottomSheet(
         context: context,
-        backgroundColor: Brand.paper,
-        builder: (_) => SafeArea(
-          child: Padding(
+        backgroundColor: Colors.white,
+        isScrollControlled: true,
+        builder: (sheet) => SafeArea(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 12),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Your edition', style: Brand.serif(28)),
-              const SizedBox(height: 14),
+              Text('Sections', style: Brand.label()),
+              const SizedBox(height: 10),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (id, label) in _sections(all))
+                  ChoiceChip(
+                    label: Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: id == section ? Colors.white : Brand.ink)),
+                    selected: id == section,
+                    selectedColor: Brand.ink,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      Navigator.pop(sheet);
+                      setState(() {
+                        section = id;
+                        read = 0;
+                        cur = 0;
+                      });
+                      feedKey.currentState?.toIndex(0);
+                    },
+                  ),
+              ]),
+              if (rings.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Text('Trending now', style: Brand.label()),
+                const SizedBox(height: 10),
+                SizedBox(height: 78, child: _rings(rings, true)),
+              ],
+              const SizedBox(height: 12),
+              const Divider(),
               ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.place_outlined), title: const Text('District'),
                   trailing: Text(district, style: const TextStyle(fontWeight: FontWeight.w700)), onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(sheet);
                 _pickDistrict();
               }),
               ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.translate), title: const Text('Language'),
                   trailing: Text(tamil ? 'தமிழ்' : 'English', style: const TextStyle(fontWeight: FontWeight.w700)), onTap: () async {
-                Navigator.pop(context);
+                Navigator.pop(sheet);
                 tamil = !tamil;
                 (await SharedPreferences.getInstance()).setString('lang', tamil ? 'ta' : 'en');
                 _reload();
               }),
+              ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.bar_chart_rounded), title: const Text('Media report card'), onTap: () {
+                Navigator.pop(sheet);
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => MediaIndexScreen(api: widget.api)));
+              }),
               ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.balance), title: const Text('How we judge framing'), onTap: () {
-                Navigator.pop(context);
+                Navigator.pop(sheet);
                 showMethod(context, tamil);
               }),
             ]),
@@ -475,44 +452,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ]),
         ),
       );
-
-  Widget _chips(List<DeckCard> all, bool light) {
-    final secs = _sections(all).where((s) => s.$1 != 'saved').toList();
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-        itemCount: secs.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final (id, label) = secs[i];
-          final on = id == section;
-          final fg = light ? Brand.ink : Colors.white;
-          return GestureDetector(
-            onTap: () {
-              setState(() {
-                section = id;
-                read = 0;
-                cur = 0;
-              });
-              feedKey.currentState?.toIndex(0);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? fg : fg.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? (light ? Colors.white : Brand.ink) : fg)),
-            ),
-          );
-        },
-      ),
-    );
-  }
 
   Widget _rings(List<Ring> rings, bool light) => ListView.separated(
         scrollDirection: Axis.horizontal,

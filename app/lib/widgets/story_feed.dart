@@ -107,7 +107,7 @@ class StoryFeedState extends State<StoryFeed> {
         },
         child: Semantics(
           label: '${c.headline}. Swipe up for next, tap to open.',
-          child: StoryPage(c, key: ValueKey('page-${c.id}'), active: i == page, top: widget.top, bottom: widget.bottom,
+          child: StoryPage(c, key: ValueKey('page-${c.id}'), active: i == page, district: widget.district, top: widget.top, bottom: widget.bottom,
               onOpen: () => widget.onOpen(c), onFraming: () => widget.onFraming(c)),
         ),
       );
