@@ -1,9 +1,17 @@
 class DeckCard {
   final String id, storyId, style, scope, headline;
-  final String? bigNumber, sideGovt, sideOpp, recordShows, imageUrl, outlet;
+  final String? bigNumber, sideGovt, sideOpp, recordShows, imageUrl, imageCredit, outlet;
   final String topic;
   final int sourceCount;
   final DateTime createdAt;
+  // Style lines (any may be missing): why it matters here, three steps (what / why / next), a quote,
+  // a live timeline, a news-channel video.
+  final String? whyHere, quote, quoteBy;
+  final List<String>? steps;
+  final List<({String time, String text})>? timeline;
+  final Map<String, dynamic>? video;
+  /// The layout shown in the deck: the card's own style, varied so plain photo cards don't run in a row.
+  late String layout = style;
 
   DeckCard.fromJson(Map<String, dynamic> j)
       : id = j['id'],
@@ -16,10 +24,31 @@ class DeckCard {
         sideOpp = j['side_opp'],
         recordShows = j['record_shows'],
         imageUrl = j['image_url'],
+        imageCredit = j['image_credit'],
         outlet = j['outlet'],
         topic = j['topic'] ?? 'general',
         sourceCount = j['source_count'] ?? 0,
-        createdAt = DateTime.parse(j['created_at']);
+        createdAt = DateTime.parse(j['created_at']),
+        whyHere = j['why_here'],
+        quote = j['quote'],
+        quoteBy = j['quote_by'],
+        steps = (j['steps'] as List?)?.cast<String>(),
+        timeline = (j['timeline'] as List?)
+            ?.map((t) => (time: (t['time'] ?? '') as String, text: (t['text'] ?? '') as String))
+            .toList(),
+        video = j['video'] as Map<String, dynamic>?;
+}
+
+/// Plain photo cards in a row take turns as magazine and explainer cards, when they have the lines for it.
+void assignLayouts(List<DeckCard> cards) {
+  var run = 0;
+  for (final c in cards) {
+    c.layout = c.style;
+    if (c.style != 'photo') { run = 0; continue; }
+    final turn = run++ % 3;
+    if (turn == 1 && c.whyHere != null) c.layout = 'magazine';
+    if (turn == 2 && (c.steps?.length ?? 0) == 3) c.layout = 'explainer';
+  }
 }
 
 class Ring {

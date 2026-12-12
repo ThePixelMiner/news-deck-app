@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../location.dart';
 import '../models.dart';
@@ -24,12 +25,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String section = 'all';
   int read = 0;
   DateTime loadedAt = DateTime.now();
+  Map<String, DeckCard> byId = {};
+  Set<String> saved = {};
   late Future<(List<Ring>, List<DeckCard>)> load = _load();
   final seen = <String>{};
 
   @override
   void initState() {
     super.initState();
+    SharedPreferences.getInstance().then((p) { if (mounted) setState(() => saved = (p.getStringList('saved') ?? []).toSet()); });
     WidgetsBinding.instance.addObserver(this);
     _locate();
   }
@@ -55,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     loadedAt = DateTime.now();
     final lang = tamil ? 'ta' : 'en';
     final r = await Future.wait([widget.api.rings(district, lang), widget.api.deck(district, lang)]);
+    byId = {for (final c in r[1] as List<DeckCard>) c.id: c};
     return (r[0] as List<Ring>, r[1] as List<DeckCard>);
   }
 
@@ -92,8 +97,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _reload();
   }
   void _open(DeckCard c) => _openId(c.id);
+
+  // Long-press a card: save it for later (or take it out of Saved).
+  Future<void> _save(DeckCard c) async {
+    final was = saved.contains(c.id);
+    setState(() => was ? saved.remove(c.id) : saved.add(c.id));
+    (await SharedPreferences.getInstance()).setStringList('saved', saved.toList());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        content: Text(was ? t('Removed from Saved', 'சேமித்தவையிலிருந்து நீக்கப்பட்டது') : t('Saved for later', 'பின்னர் படிக்க சேமிக்கப்பட்டது')),
+      ));
+  }
   void _openId(String id) => Navigator.of(context).push(MaterialPageRoute(
-      fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: id, district: district, tamil: tamil)));
+      fullscreenDialog: true, builder: (_) => OpenedCard(api: widget.api, cardId: id, district: district, tamil: tamil, deckCard: byId[id])));
 
   String t(String en, String ta) => tamil ? ta : en;
 
@@ -108,12 +128,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ('sports', t('Sports', 'விளையாட்டு')),
       ('cinema', t('Cinema', 'சினிமா')),
       ('business', t('Business', 'வணிகம்')),
+      ('saved', t('Saved', 'சேமித்தவை')),
     ];
-    return all.where((s) => s.$1 == 'all' || _filter(cards, s.$1).length >= 2).toList();
+    return all.where((s) => s.$1 == 'all' || _filter(cards, s.$1).length >= (s.$1 == 'saved' ? 1 : 2)).toList();
   }
 
   List<DeckCard> _filter(List<DeckCard> cards, String s) => switch (s) {
         'all' => cards,
+        'saved' => cards.where((c) => saved.contains(c.id)).toList(),
         'local' || 'tn' || 'india' || 'world' => cards.where((c) => c.scope == s).toList(),
         _ => cards.where((c) => c.topic == s).toList(),
       };
@@ -128,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               final loading = !snap.hasData;
               final (rings, all) = snap.data ?? (const <Ring>[], const <DeckCard>[]);
               final cards = _filter(all, section);
+              assignLayouts(cards);
               return Column(children: [
                 _bar(),
                 _edition(all, cards, loading),
@@ -146,6 +169,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             onOpen: _open,
                             onIndex: (i) => setState(() => read = i),
                             onRefresh: _reload,
+                            onSave: _save,
                           ),
                   ),
                 ),

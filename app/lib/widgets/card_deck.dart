@@ -16,6 +16,7 @@ class CardDeck extends StatefulWidget {
     required this.onOpen,
     this.onIndex,
     this.onRefresh,
+    this.onSave,
   });
   final List<DeckCard> cards;
   final String district;
@@ -23,6 +24,8 @@ class CardDeck extends StatefulWidget {
   final void Function(DeckCard) onOpen;
   final void Function(int)? onIndex;
   final VoidCallback? onRefresh;
+  /// Long-press: save the story for later.
+  final void Function(DeckCard)? onSave;
 
   @override
   State<CardDeck> createState() => _CardDeckState();
@@ -91,7 +94,8 @@ class _CardDeckState extends State<CardDeck> with TickerProviderStateMixin {
     );
   }
 
-  Widget _face(DeckCard c) => CardFace(c, district: widget.district, tamil: widget.tamil);
+  Widget _face(DeckCard c, {bool top = false}) => CardFace(c,
+      key: ValueKey('face-${c.id}'), district: widget.district, tamil: widget.tamil, active: top, onOpen: () => widget.onOpen(c));
 
   Widget _under(DeckCard c, double depth) => Positioned.fill(
         child: IgnorePointer(
@@ -115,6 +119,10 @@ class _CardDeckState extends State<CardDeck> with TickerProviderStateMixin {
           angle: o.dx / 900 * pi / 7,
           child: GestureDetector(
             onTap: () => widget.onOpen(c),
+            onLongPress: widget.onSave == null ? null : () {
+              HapticFeedback.mediumImpact();
+              widget.onSave!(c);
+            },
             onPanStart: (_) {
               back.stop();
               backAnim = null;
@@ -129,7 +137,7 @@ class _CardDeckState extends State<CardDeck> with TickerProviderStateMixin {
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10 + min(o.distance / 1600, .12)), blurRadius: 24, offset: const Offset(0, 10))],
                 ),
-                child: _face(c),
+                child: _face(c, top: true),
               ),
             ),
           ),
