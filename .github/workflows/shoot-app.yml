@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       shots: { description: 'How many cards', default: '12' }
+      script: { description: 'shoot-app.mjs or shoot-opened.mjs', default: 'shoot-app.mjs' }
+      skip: { description: 'Cards to swipe past first (opened script)', default: '0' }
 permissions:
   contents: write
 jobs:
@@ -17,8 +19,8 @@ jobs:
       - working-directory: design/mockups
         run: npm init -y >/dev/null && npm i playwright@1 && npx playwright install --with-deps chromium
       - working-directory: design/mockups
-        env: { SHOTS: '${{ inputs.shots }}' }
-        run: mkdir -p shots && node shoot-app.mjs && cp -r shots /tmp/shots
+        env: { SHOTS: '${{ inputs.shots }}', SKIP: '${{ inputs.skip }}' }
+        run: mkdir -p shots && node ${{ inputs.script }} && cp -r shots /tmp/shots
       - run: |
           git config user.name "render-bot" && git config user.email "render-bot@users.noreply.github.com"
           git checkout -B design-renders && git rm -rq --cached . && rm -rf renders && mkdir -p renders
